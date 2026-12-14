@@ -6,7 +6,6 @@ import android.os.*;
 import android.content.pm.ServiceInfo;
 
 public class ReminderService extends Service {
-
     private static final String SERVICE_CHANNEL = "royal_reminder_service";
     private static final String ALERT_CHANNEL = "royal_reminder_alert";
     private static final int SERVICE_ID = 101;
@@ -18,13 +17,11 @@ public class ReminderService extends Service {
     private void createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
-            NotificationChannel serviceChannel = new NotificationChannel(
-                SERVICE_CHANNEL, "Reminder Service", NotificationManager.IMPORTANCE_LOW);
-            NotificationChannel alertChannel = new NotificationChannel(
-                ALERT_CHANNEL, "MrCP Reminders", NotificationManager.IMPORTANCE_DEFAULT);
-            alertChannel.enableVibration(true);
-            nm.createNotificationChannel(serviceChannel);
-            nm.createNotificationChannel(alertChannel);
+            NotificationChannel sc = new NotificationChannel(SERVICE_CHANNEL, "Reminder Service", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ac = new NotificationChannel(ALERT_CHANNEL, "MrCP Reminders", NotificationManager.IMPORTANCE_DEFAULT);
+            ac.enableVibration(true);
+            nm.createNotificationChannel(sc);
+            nm.createNotificationChannel(ac);
         }
     }
 
@@ -35,8 +32,7 @@ public class ReminderService extends Service {
         return b.setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
             .setContentText("Reminder service is active")
-            .setOngoing(true)
-            .build();
+            .setOngoing(true).build();
     }
 
     private void showReminder() {
@@ -83,24 +79,17 @@ public class ReminderService extends Service {
     }
 
     @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        return START_STICKY;
-    }
+    public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
 
     @Override
-    public void onTimeout(int startId, int fgsType) {
-        stopSelf();
-    }
+    public void onTimeout(int startId, int fgsType) { stopSelf(); }
 
     @Override
     public void onDestroy() {
-        if (handler != null && reminderTask != null)
-            handler.removeCallbacks(reminderTask);
+        if (handler != null && reminderTask != null) handler.removeCallbacks(reminderTask);
         super.onDestroy();
     }
 
     @Override
-    public android.os.IBinder onBind(Intent intent) {
-        return null;
-    }
+    public android.os.IBinder onBind(Intent intent) { return null; }
 }

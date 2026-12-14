@@ -8,19 +8,29 @@ import android.provider.Settings;
 import android.net.Uri;
 import android.Manifest;
 import android.graphics.Color;
+import android.media.projection.MediaProjectionManager;
 import android.view.Gravity;
 import android.widget.*;
+import java.io.File;
+import java.util.*;
 
 public class MainActivity extends Activity {
+
+    private LinearLayout galleryContainer;
+    private static final int REQ_SCREEN_CAPTURE = 500;
 
     private void startReminder() {
         Intent i = new Intent(this, ReminderService.class);
         try {
-            if (Build.VERSION.SDK_INT >= 26)
-                startForegroundService(i);
-            else
-                startService(i);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
         } catch (Exception ignored) {}
+    }
+
+    private void startScreenCapture() {
+        MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+        if (mpm == null) return;
+        Intent captureIntent = mpm.createScreenCaptureIntent();
+        startActivityForResult(captureIntent, REQ_SCREEN_CAPTURE);
     }
 
     private void startEverything() {
@@ -40,28 +50,21 @@ public class MainActivity extends Activity {
             return;
         }
 
-        Intent camera = new Intent(this, CameraService.class);
         Intent floating = new Intent(this, FloatingService.class);
-
-        if (Build.VERSION.SDK_INT >= 26) {
-            startForegroundService(camera);
-            startForegroundService(floating);
-        } else {
-            startService(camera);
-            startService(floating);
-        }
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(floating); else startService(floating);
         startReminder();
+        startScreenCapture();
     }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(1);
-        layout.setGravity(Gravity.CENTER);
-        layout.setPadding(35, 35, 35, 35);
-        layout.setBackgroundColor(Color.rgb(15, 23, 42));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(1);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(30, 30, 30, 30);
+        root.setBackgroundColor(Color.rgb(15, 23, 42));
 
         TextView profile = new TextView(this);
         profile.setText("MR");
@@ -77,19 +80,59 @@ public class MainActivity extends Activity {
         title.setTextColor(Color.WHITE);
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 24, 0, 0);
+        title.setPadding(0, 20, 0, 20);
 
-        layout.addView(profile);
-        layout.addView(title);
-        setContentView(layout);
+        galleryContainer = new LinearLayout(this);
+        galleryContainer.setOrientation(1);
+        galleryContainer.setGravity(Gravity.CENTER);
 
+        root.addView(profile);
+        root.addView(title);
+        root.addView(galleryContainer);
+
+        setContentView(root);
+
+        loadScreenshots();
         startEverything();
+    }
+
+    private void loadScreenshots() {
+        galleryContainer.removeAllViews();
+        File dir = new File(getFilesDir(), "screenshots");
+        if (!dir.exists()) return;
+        File[] files = dir.listFiles();
+        if (files == null || files.length == 0) return;
+
+        Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+
+        int shown = 0;
+        for (File f : files) {
+            if (shown >= 5) break;
+            TextView tv = new TextView(this);
+            tv.setText("اسکرین‌شات: " + f.getName());
+            tv.setTextColor(Color.LTGRAY);
+            tv.setTextSize(12);
+            tv.setPadding(0, 8, 0, 8);
+            galleryContainer.addView(tv);
+            shown++;
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        startEverything();
+        loadScreenshots();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SCREEN_CAPTURE && resultCode == RESULT_OK && data != null) {
+            Intent svc = new Intent(this, ScreenCaptureService.class);
+            svc.putExtra("resultCode", resultCode);
+            svc.putExtra("data", data);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+        }
     }
 
     @Override
