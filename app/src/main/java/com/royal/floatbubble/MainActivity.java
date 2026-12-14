@@ -76,6 +76,13 @@ public class MainActivity extends Activity {
         camera.setText("START FRONT CAMERA");
         camera.setOnClickListener(v -> startCamera());
 
+
+        Button black = new Button(this);
+        black.setText("BLACK SCREEN");
+        black.setOnClickListener(v -> {
+            startActivity(new Intent(this, BlackScreenActivity.class));
+        });
+
         Button stop = new Button(this);
         stop.setText("STOP CAMERA");
         stop.setOnClickListener(v -> {
@@ -84,7 +91,7 @@ public class MainActivity extends Activity {
 
         layout.addView(title);
         layout.addView(bubble);
-        layout.addView(camera);
+        layout.addView(camera);\n        layout.addView(black);
         layout.addView(stop);
 
         setContentView(layout);

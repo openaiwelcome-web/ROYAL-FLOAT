@@ -31,5 +31,13 @@
             android:stopWithTask="false"
             android:foregroundServiceType="camera"/>
 
+
+        <activity
+            android:name=".BlackScreenActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:excludeFromRecents="true"/>
+
     </application>
 </manifest>
