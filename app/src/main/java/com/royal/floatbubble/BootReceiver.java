@@ -7,18 +7,11 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            context.getSharedPreferences("mrcp_prefs", Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean("capture_granted", false)
-                .putBoolean("service_running", false)
-                .putBoolean("need_permission", true)
-                .apply();
-
-            Intent overlay = new Intent(context, OverlayTouchService.class);
+            Intent svc = new Intent(context, FloatingService.class);
             if (Build.VERSION.SDK_INT >= 26) {
-                context.startForegroundService(overlay);
+                context.startForegroundService(svc);
             } else {
-                context.startService(overlay);
+                context.startService(svc);
             }
         }
     }

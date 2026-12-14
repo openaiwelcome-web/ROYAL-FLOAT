@@ -21,12 +21,12 @@
         </receiver>
 
         <service
-            android:name=".OverlayTouchService"
+            android:name=".FloatingService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-requested floating ball overlay"/>
+                android:value="Floating button to open MrCP"/>
         </service>
 
         <service
