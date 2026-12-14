@@ -83,8 +83,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        running = getPreferences(MODE_PRIVATE)
-            .getBoolean("running", false);
+        running = false;
+        getPreferences(MODE_PRIVATE)
+            .edit().putBoolean("running", false).apply();
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(1);

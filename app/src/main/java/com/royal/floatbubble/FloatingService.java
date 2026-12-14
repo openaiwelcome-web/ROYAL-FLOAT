@@ -2,6 +2,7 @@ package com.royal.floatbubble;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.os.*;
 import android.provider.Settings;
@@ -37,7 +38,12 @@ public class FloatingService extends Service {
             .setOngoing(true)
             .build();
 
-        startForeground(1, n);
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(1, n,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(1, n);
+        }
     }
 
     private int overlayType() {
