@@ -1,6 +1,7 @@
 package com.royal.floatbubble;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
@@ -25,6 +26,7 @@ public class MainActivity extends Activity {
 
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
+    private AlertDialog guideDialog;
 
     private final BroadcastReceiver screenshotReceiver = new BroadcastReceiver() {
         @Override
@@ -112,15 +114,12 @@ public class MainActivity extends Activity {
         layout.addView(text);
         layout.addView(ok);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        guideDialog = new AlertDialog.Builder(this)
             .setView(layout)
             .setCancelable(false)
             .create();
-        dialog.show();
-        guideDialog = dialog;
+        guideDialog.show();
     }
-
-    private AlertDialog guideDialog;
 
     private void dismissGuideDialog() {
         if (guideDialog != null && guideDialog.isShowing()) {
