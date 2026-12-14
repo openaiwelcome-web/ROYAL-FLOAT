@@ -86,7 +86,6 @@ public class ReminderService extends Service {
             }
         };
 
-        // اولین اعلان
         handler.post(reminderTask);
     }
 
