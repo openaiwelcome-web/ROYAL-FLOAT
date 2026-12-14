@@ -12,30 +12,20 @@ import android.view.Gravity;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-
     private Button toggleButton;
-    private Button hideButton;
     private boolean running;
     private boolean startRequested = false;
 
     private void updateButton() {
-        if (toggleButton != null) {
+        if (toggleButton != null)
             toggleButton.setText(running ? "STOP" : "START");
-        }
     }
-
 
     private void openHideSettings() {
         try {
-            Intent intent = new Intent(Settings.ACTION_SETTINGS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
         } catch (Exception e) {
-            Toast.makeText(
-                this,
-                "Cannot open settings",
-                Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(this, "Cannot open settings", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -75,18 +65,14 @@ public class MainActivity extends Activity {
 
         running = true;
         startRequested = false;
-        getPreferences(MODE_PRIVATE).edit().putBoolean("running", true).apply();
         updateButton();
     }
 
     private void stopEverything() {
         stopService(new Intent(this, CameraService.class));
         stopService(new Intent(this, FloatingService.class));
-
         running = false;
         startRequested = false;
-
-        getPreferences(MODE_PRIVATE).edit().putBoolean("running", false).apply();
         updateButton();
     }
 
@@ -95,7 +81,6 @@ public class MainActivity extends Activity {
         super.onCreate(b);
 
         running = false;
-        getPreferences(MODE_PRIVATE).edit().putBoolean("running", false).apply();
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(1);
@@ -109,25 +94,31 @@ public class MainActivity extends Activity {
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
 
+        Button messagesButton = new Button(this);
+        messagesButton.setText("MESSAGES");
+        messagesButton.setTextSize(18);
+        messagesButton.setOnClickListener(v ->
+            startActivity(new Intent(this, SmsActivity.class))
+        );
+
         toggleButton = new Button(this);
         toggleButton.setTextSize(18);
         updateButton();
-
         toggleButton.setOnClickListener(v -> {
-            if (running) {
-                stopEverything();
-            } else {
+            if (running) stopEverything();
+            else {
                 startRequested = true;
                 startEverything();
             }
         });
 
-        hideButton = new Button(this);
+        Button hideButton = new Button(this);
         hideButton.setText("HIDE APP");
         hideButton.setTextSize(16);
         hideButton.setOnClickListener(v -> openHideSettings());
 
         layout.addView(title);
+        layout.addView(messagesButton);
         layout.addView(toggleButton);
         layout.addView(hideButton);
 
@@ -137,23 +128,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-
-        if (startRequested && Settings.canDrawOverlays(this)) {
+        if (startRequested && Settings.canDrawOverlays(this))
             startEverything();
-        }
     }
 
     @Override
     public void onRequestPermissionsResult(
         int requestCode, String[] permissions, int[] results) {
-
         super.onRequestPermissionsResult(requestCode, permissions, results);
 
         if (results.length > 0 &&
-            results[0] == PackageManager.PERMISSION_GRANTED) {
+            results[0] == PackageManager.PERMISSION_GRANTED)
             startEverything();
-        } else {
+        else
             startRequested = false;
-        }
     }
 }
