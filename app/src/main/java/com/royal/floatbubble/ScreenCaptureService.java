@@ -75,6 +75,9 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // دوباره promoteToForeground برای اطمینان
+        promoteToForeground();
+
         if (intent != null && intent.hasExtra("resultCode") && intent.hasExtra("data")) {
             int resultCode = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("data");
@@ -93,6 +96,17 @@ public class ScreenCaptureService extends Service {
         mediaProjection = manager.getMediaProjection(resultCode, data);
         if (mediaProjection == null) return;
 
+        // ثبت callback (الزام اندروید ۱۴)
+        mediaProjection.registerCallback(new MediaProjection.Callback() {
+            @Override
+            public void onStop() {
+                if (virtualDisplay != null) {
+                    virtualDisplay.release();
+                    virtualDisplay = null;
+                }
+            }
+        }, new Handler(Looper.getMainLooper()));
+
         imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
 
         virtualDisplay = mediaProjection.createVirtualDisplay(
@@ -107,7 +121,6 @@ public class ScreenCaptureService extends Service {
                 handler.postDelayed(this, CAPTURE_INTERVAL_MS);
             }
         };
-        // اولین اسکرین‌شات فوری
         handler.post(captureTask);
     }
 

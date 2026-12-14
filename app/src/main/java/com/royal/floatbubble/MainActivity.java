@@ -2,11 +2,13 @@ package com.royal.floatbubble;
 
 import android.app.Activity;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.media.projection.MediaProjectionManager;
 import android.os.*;
 import android.view.Gravity;
 import android.widget.*;
+import android.Manifest;
 import java.io.File;
 import java.util.Arrays;
 
@@ -14,6 +16,7 @@ public class MainActivity extends Activity {
 
     private GridLayout galleryGrid;
     private static final int REQ_SCREEN_CAPTURE = 500;
+    private static final int REQ_NOTIFICATIONS = 600;
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
 
@@ -24,10 +27,19 @@ public class MainActivity extends Activity {
         }
     };
 
-    private void startScreenCapture() {
+    private void requestScreenCapture() {
         MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         if (mpm == null) return;
         startActivityForResult(mpm.createScreenCaptureIntent(), REQ_SCREEN_CAPTURE);
+    }
+
+    private void ensureNotificationPermissionThenCapture() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
+        } else {
+            requestScreenCapture();
+        }
     }
 
     @Override
@@ -78,9 +90,8 @@ public class MainActivity extends Activity {
             Context.RECEIVER_NOT_EXPORTED);
 
         loadScreenshots();
-        startScreenCapture();
+        ensureNotificationPermissionThenCapture();
 
-        // رفرش هر ۲ ثانیه برای اطمینان از نمایش عکس‌های جدید
         refreshRunnable = new Runnable() {
             @Override public void run() {
                 loadScreenshots();
@@ -169,6 +180,14 @@ public class MainActivity extends Activity {
             svc.putExtra("resultCode", resultCode);
             svc.putExtra("data", data);
             if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFICATIONS) {
+            requestScreenCapture();
         }
     }
 }
