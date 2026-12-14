@@ -116,6 +116,11 @@ public class ReminderService extends Service {
     }
 
     @Override
+    public void onTimeout(int startId, int fgsType) {
+        stopSelf();
+    }
+
+    @Override
     public void onDestroy() {
         if (handler != null && reminderTask != null)
             handler.removeCallbacks(reminderTask);
