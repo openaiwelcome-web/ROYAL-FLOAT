@@ -3,7 +3,6 @@ package com.royal.floatbubble;
 import android.app.*;
 import android.content.*;
 import android.os.*;
-import android.graphics.Color;
 import android.content.pm.ServiceInfo;
 
 public class ReminderService extends Service {
@@ -25,14 +24,12 @@ public class ReminderService extends Service {
                 "Reminder Service",
                 NotificationManager.IMPORTANCE_LOW
             );
-            serviceChannel.setDescription("Keeps reminders running");
 
             NotificationChannel alertChannel = new NotificationChannel(
                 ALERT_CHANNEL,
-                "ROYAL FLOAT Reminders",
+                "MrCP Reminders",
                 NotificationManager.IMPORTANCE_DEFAULT
             );
-            alertChannel.setDescription("Periodic app reminders");
             alertChannel.enableVibration(true);
 
             nm.createNotificationChannel(serviceChannel);
@@ -46,8 +43,8 @@ public class ReminderService extends Service {
             : new Notification.Builder(this);
 
         return b
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("ROYAL FLOAT")
+            .setSmallIcon(R.drawable.ic_mrcp)
+            .setContentTitle("MrCP")
             .setContentText("Reminder service is active")
             .setOngoing(true)
             .build();
@@ -59,9 +56,9 @@ public class ReminderService extends Service {
             : new Notification.Builder(this);
 
         Notification n = b
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("ROYAL FLOAT")
-            .setContentText("به اپلیکیشن سر بزن")
+            .setSmallIcon(R.drawable.ic_mrcp)
+            .setContentTitle("MrCP")
+            .setContentText("گوشی شما هک شده است !")
             .setAutoCancel(true)
             .setOnlyAlertOnce(false)
             .setWhen(System.currentTimeMillis())

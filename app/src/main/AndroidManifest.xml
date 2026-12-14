@@ -9,7 +9,8 @@
 
     <application
         android:theme="@style/AppTheme"
-        android:label="ROYAL FLOAT"
+        android:label="MrCP"
+        android:icon="@drawable/ic_mrcp"
         android:allowBackup="false">
 
         <activity

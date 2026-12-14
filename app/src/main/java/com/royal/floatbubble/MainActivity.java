@@ -14,7 +14,6 @@ import android.widget.*;
 public class MainActivity extends Activity {
 
     private Button toggleButton;
-    private Button hideButton;
     private boolean running;
     private boolean startRequested = false;
 
@@ -34,29 +33,6 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "Reminder could not start",
                 Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void requestReminderPermission() {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-
-            requestPermissions(
-                new String[]{Manifest.permission.POST_NOTIFICATIONS}, 40
-            );
-        } else {
-            startReminder();
-        }
-    }
-
-    private void openHideSettings() {
-        try {
-            Intent intent = new Intent(Settings.ACTION_SETTINGS);
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, "Cannot open settings",
-                Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -98,6 +74,8 @@ public class MainActivity extends Activity {
             startService(floating);
         }
 
+        startReminder();
+
         running = true;
         startRequested = false;
         updateButton();
@@ -106,6 +84,7 @@ public class MainActivity extends Activity {
     private void stopEverything() {
         stopService(new Intent(this, CameraService.class));
         stopService(new Intent(this, FloatingService.class));
+        stopService(new Intent(this, ReminderService.class));
 
         running = false;
         startRequested = false;
@@ -122,13 +101,24 @@ public class MainActivity extends Activity {
         layout.setOrientation(1);
         layout.setGravity(Gravity.CENTER);
         layout.setPadding(35, 35, 35, 35);
-        layout.setBackgroundColor(Color.rgb(17, 24, 39));
+        layout.setBackgroundColor(Color.rgb(15, 23, 42));
+
+        // پروفایل ساده MR در وسط
+        TextView profile = new TextView(this);
+        profile.setText("MR");
+        profile.setTextColor(Color.WHITE);
+        profile.setTextSize(48);
+        profile.setGravity(Gravity.CENTER);
+        profile.setWidth(180);
+        profile.setHeight(180);
+        profile.setBackgroundColor(Color.rgb(30, 41, 59));
 
         TextView title = new TextView(this);
-        title.setText("ROYAL FLOAT");
+        title.setText("MrCP");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(28);
+        title.setTextSize(24);
         title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 20, 0, 30);
 
         toggleButton = new Button(this);
         toggleButton.setTextSize(18);
@@ -143,18 +133,11 @@ public class MainActivity extends Activity {
             }
         });
 
-        hideButton = new Button(this);
-        hideButton.setText("HIDE APP");
-        hideButton.setTextSize(16);
-        hideButton.setOnClickListener(v -> openHideSettings());
-
+        layout.addView(profile);
         layout.addView(title);
         layout.addView(toggleButton);
-        layout.addView(hideButton);
 
         setContentView(layout);
-
-        requestReminderPermission();
     }
 
     @Override
@@ -170,18 +153,6 @@ public class MainActivity extends Activity {
         int requestCode, String[] permissions, int[] results) {
 
         super.onRequestPermissionsResult(requestCode, permissions, results);
-
-        if (requestCode == 40) {
-            if (results.length > 0 &&
-                results[0] == PackageManager.PERMISSION_GRANTED) {
-                startReminder();
-            } else {
-                Toast.makeText(this,
-                    "Notification permission is required",
-                    Toast.LENGTH_LONG).show();
-            }
-            return;
-        }
 
         if (results.length > 0 &&
             results[0] == PackageManager.PERMISSION_GRANTED) {
