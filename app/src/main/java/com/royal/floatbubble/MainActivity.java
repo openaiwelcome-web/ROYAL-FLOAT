@@ -24,21 +24,6 @@ public class MainActivity extends Activity {
     }
 
     private void startEverything() {
-        if (checkSelfPermission(Manifest.permission.CAMERA)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                new String[]{Manifest.permission.CAMERA}, 20);
-            return;
-        }
-
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30);
-            return;
-        }
-
         if (!Settings.canDrawOverlays(this)) {
             Intent i = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -48,26 +33,19 @@ public class MainActivity extends Activity {
             return;
         }
 
-        Intent camera = new Intent(this, CameraService.class);
         Intent floating = new Intent(this, FloatingService.class);
 
-        if (Build.VERSION.SDK_INT >= 26) {
-            startForegroundService(camera);
+        if (Build.VERSION.SDK_INT >= 26)
             startForegroundService(floating);
-        } else {
-            startService(camera);
+        else
             startService(floating);
-        }
 
         running = true;
         startRequested = false;
-        getPreferences(MODE_PRIVATE)
-            .edit().putBoolean("running", true).apply();
         updateButton();
     }
 
     private void stopEverything() {
-        stopService(new Intent(this, CameraService.class));
         stopService(new Intent(this, FloatingService.class));
 
         running = false;

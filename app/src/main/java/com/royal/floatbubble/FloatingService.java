@@ -2,7 +2,6 @@ package com.royal.floatbubble;
 
 import android.app.*;
 import android.content.*;
-import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.os.*;
 import android.provider.Settings;
@@ -15,17 +14,6 @@ public class FloatingService extends Service {
     private View bubble;
     private View blackScreen;
     private WindowManager.LayoutParams bubbleParams;
-    private static final String CHANNEL = "royal_float_channel";
-
-    private void notification() {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-
-        if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(new NotificationChannel(
-                CHANNEL, "ROYAL FLOAT",
-                NotificationManager.IMPORTANCE_LOW
-            ));
-        }
 
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL)
@@ -173,6 +161,7 @@ public class FloatingService extends Service {
     public void onCreate() {
         super.onCreate();
         showBubble();
+        expandScreen();
     }
 
     @Override
