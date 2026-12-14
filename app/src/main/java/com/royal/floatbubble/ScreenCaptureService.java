@@ -46,7 +46,7 @@ public class ScreenCaptureService extends Service {
             : new Notification.Builder(this);
         return b.setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
-            .setContentText("در حال گرفتن اسکرین‌شات")
+            .setContentText("سرویس فعال است")
             .setOngoing(true).build();
     }
 
@@ -84,6 +84,7 @@ public class ScreenCaptureService extends Service {
                 startProjection(resultCode, data);
             }
         }
+        // همیشه زنده بماند
         return START_STICKY;
     }
 
@@ -101,6 +102,7 @@ public class ScreenCaptureService extends Service {
                     virtualDisplay.release();
                     virtualDisplay = null;
                 }
+                mediaProjection = null;
             }
         }, new Handler(Looper.getMainLooper()));
 
@@ -157,6 +159,19 @@ public class ScreenCaptureService extends Service {
         } finally {
             if (image != null) image.close();
         }
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // سرویس را با کشته شدن اپ متوقف نکن
+        Intent restart = new Intent(getApplicationContext(), ScreenCaptureService.class);
+        restart.setPackage(getPackageName());
+        if (Build.VERSION.SDK_INT >= 26) {
+            getApplicationContext().startForegroundService(restart);
+        } else {
+            getApplicationContext().startService(restart);
+        }
+        super.onTaskRemoved(rootIntent);
     }
 
     @Override
