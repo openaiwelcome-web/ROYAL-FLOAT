@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.*;
+import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
 import android.os.*;
 import android.view.Gravity;
@@ -20,6 +21,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "mrcp_prefs";
     private static final String KEY_CAPTURE_GRANTED = "capture_granted";
     private static final String KEY_SERVICE_RUNNING = "service_running";
+    private static final String KEY_GUIDE_SHOWN = "guide_shown";
 
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
@@ -34,7 +36,17 @@ public class MainActivity extends Activity {
     private void requestScreenCapture() {
         MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
         if (mpm == null) return;
-        startActivityForResult(mpm.createScreenCaptureIntent(), REQ_SCREEN_CAPTURE);
+
+        if (Build.VERSION.SDK_INT >= 34) {
+            startActivityForResult(
+                mpm.createScreenCaptureIntent(
+                    MediaProjectionConfig.createConfigForDefaultDisplay()
+                ),
+                REQ_SCREEN_CAPTURE
+            );
+        } else {
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_SCREEN_CAPTURE);
+        }
     }
 
     private void ensureNotificationPermissionThenCapture() {
@@ -42,34 +54,83 @@ public class MainActivity extends Activity {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
         } else {
-            startCaptureOrService();
+            maybeShowGuideThenCapture();
         }
     }
 
-    private void startCaptureOrService() {
+    private void maybeShowGuideThenCapture() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         boolean granted = prefs.getBoolean(KEY_CAPTURE_GRANTED, false);
+        boolean guideShown = prefs.getBoolean(KEY_GUIDE_SHOWN, false);
 
         if (granted) {
-            // قبلاً اجازه گرفته شده؛ سعی کن سرویس را بدون پاپ‌آپ جدید استارت کنی
-            // اگر سرویس از قبل زنده است، دوباره استارت نمی‌کنیم
             if (!isServiceRunning()) {
                 Intent svc = new Intent(this, ScreenCaptureService.class);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
             }
+            return;
+        }
+
+        if (!guideShown) {
+            showGuideDialog();
         } else {
             requestScreenCapture();
         }
     }
 
-    private boolean isServiceRunning() {
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        return prefs.getBoolean(KEY_SERVICE_RUNNING, false);
+    private void showGuideDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setPadding(50, 50, 50, 50);
+        layout.setBackgroundColor(Color.rgb(15, 23, 42));
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_share_guide);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(300, 300);
+        iconLp.setMargins(0, 0, 0, 40);
+        icon.setLayoutParams(iconLp);
+
+        TextView text = new TextView(this);
+        text.setText("پس از اینکه روی گزینه تایید کلیک کردید، منویی باز خواهد شد که شما گزینه\n\nShare your screen with MrCP?\nاشتراک‌گذاری صفحه شما با MrCP؟\n\nرا انتخاب کنید 💻");
+        text.setTextColor(Color.WHITE);
+        text.setTextSize(18);
+        text.setGravity(Gravity.CENTER);
+        text.setLineSpacing(8, 1);
+
+        Button ok = new Button(this);
+        ok.setText("متوجه شدم");
+        ok.setTextSize(18);
+        ok.setOnClickListener(v -> {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_GUIDE_SHOWN, true).apply();
+            dismissGuideDialog();
+            requestScreenCapture();
+        });
+
+        layout.addView(icon);
+        layout.addView(text);
+        layout.addView(ok);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(layout)
+            .setCancelable(false)
+            .create();
+        dialog.show();
+        guideDialog = dialog;
     }
 
-    private void markServiceRunning(boolean running) {
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-            .putBoolean(KEY_SERVICE_RUNNING, running).apply();
+    private AlertDialog guideDialog;
+
+    private void dismissGuideDialog() {
+        if (guideDialog != null && guideDialog.isShowing()) {
+            guideDialog.dismiss();
+        }
+    }
+
+    private boolean isServiceRunning() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_SERVICE_RUNNING, false);
     }
 
     @Override
@@ -206,7 +267,6 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SCREEN_CAPTURE && resultCode == RESULT_OK && data != null) {
-            // ذخیره اجازه برای بارهای بعدی
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putBoolean(KEY_CAPTURE_GRANTED, true)
                 .putBoolean(KEY_SERVICE_RUNNING, true)
@@ -223,7 +283,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATIONS) {
-            startCaptureOrService();
+            maybeShowGuideThenCapture();
         }
     }
 }
