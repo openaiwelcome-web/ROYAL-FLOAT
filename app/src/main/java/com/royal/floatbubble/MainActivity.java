@@ -24,17 +24,18 @@ public class MainActivity extends Activity {
         }
     }
 
+
     private void openHideSettings() {
         try {
-            Intent intent = new Intent("android.settings.HOME_SETTINGS");
+            Intent intent = new Intent(Settings.ACTION_SETTINGS);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         } catch (Exception e) {
-            try {
-                startActivity(new Intent(Settings.ACTION_SETTINGS));
-            } catch (Exception ignored) {
-                Toast.makeText(this, "Cannot open settings", Toast.LENGTH_SHORT).show();
-            }
+            Toast.makeText(
+                this,
+                "Cannot open settings",
+                Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
