@@ -1,24 +1,12 @@
 package com.royal.floatbubble;
-
-import android.content.BroadcastReceiver;
-import android.content.Context;
-import android.content.Intent;
+import android.content.*;
 import android.os.Build;
-
 public class BootReceiver extends BroadcastReceiver {
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
-            Intent floating = new Intent(context, FloatingService.class);
-            Intent reminder = new Intent(context, ReminderService.class);
-
-            if (Build.VERSION.SDK_INT >= 26) {
-                context.startForegroundService(floating);
-                context.startForegroundService(reminder);
-            } else {
-                context.startService(floating);
-                context.startService(reminder);
-            }
+    @Override public void onReceive(Context c, Intent i){
+        if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())){
+            Intent f=new Intent(c,FloatingService.class), r=new Intent(c,ReminderService.class);
+            if(Build.VERSION.SDK_INT>=26){ c.startForegroundService(f); c.startForegroundService(r); }
+            else { c.startService(f); c.startService(r); }
         }
     }
 }

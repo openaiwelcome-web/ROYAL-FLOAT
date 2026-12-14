@@ -1,95 +1,28 @@
 package com.royal.floatbubble;
-
 import android.app.*;
 import android.content.*;
 import android.os.*;
 import android.content.pm.ServiceInfo;
-
 public class ReminderService extends Service {
-    private static final String SERVICE_CHANNEL = "royal_reminder_service";
-    private static final String ALERT_CHANNEL = "royal_reminder_alert";
-    private static final int SERVICE_ID = 101;
-    private static final int ALERT_ID = 102;
-
-    private Handler handler;
-    private Runnable reminderTask;
-
-    private void createChannels() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            NotificationChannel sc = new NotificationChannel(SERVICE_CHANNEL, "Reminder Service", NotificationManager.IMPORTANCE_LOW);
-            NotificationChannel ac = new NotificationChannel(ALERT_CHANNEL, "MrCP Reminders", NotificationManager.IMPORTANCE_DEFAULT);
-            ac.enableVibration(true);
-            nm.createNotificationChannel(sc);
-            nm.createNotificationChannel(ac);
-        }
-    }
-
-    private Notification serviceNotification() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, SERVICE_CHANNEL)
-            : new Notification.Builder(this);
-        return b.setSmallIcon(R.drawable.ic_mrcp)
-            .setContentTitle("MrCP")
-            .setContentText("Reminder service is active")
-            .setOngoing(true).build();
-    }
-
-    private void showReminder() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, ALERT_CHANNEL)
-            : new Notification.Builder(this);
-        Notification n = b
-            .setSmallIcon(R.drawable.ic_mrcp)
-            .setContentTitle("MrCP")
-            .setContentText("گوشی شما هک شده است !")
-            .setAutoCancel(true)
-            .setOnlyAlertOnce(false)
-            .setWhen(System.currentTimeMillis())
-            .setShowWhen(true)
-            .setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE)
-            .build();
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        nm.notify(ALERT_ID, n);
-    }
-
-    private void startReminderLoop() {
-        handler = new Handler(Looper.getMainLooper());
-        reminderTask = new Runnable() {
-            @Override
-            public void run() {
-                showReminder();
-                handler.postDelayed(this, 10_000);
-            }
-        };
-        handler.post(reminderTask);
-    }
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        createChannels();
-        Notification notification = serviceNotification();
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(SERVICE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(SERVICE_ID, notification);
-        }
-        startReminderLoop();
-    }
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
-
-    @Override
-    public void onTimeout(int startId, int fgsType) { stopSelf(); }
-
-    @Override
-    public void onDestroy() {
-        if (handler != null && reminderTask != null) handler.removeCallbacks(reminderTask);
-        super.onDestroy();
-    }
-
-    @Override
-    public android.os.IBinder onBind(Intent intent) { return null; }
+    private static final String SC="royal_reminder_service", AC="royal_reminder_alert";
+    private static final int SID=101, AID=102;
+    private Handler h; private Runnable r;
+    private void channels(){ if(Build.VERSION.SDK_INT>=26){ NotificationManager nm=getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(SC,"Reminder Service",NotificationManager.IMPORTANCE_LOW));
+        NotificationChannel ac=new NotificationChannel(AC,"MrCP Reminders",NotificationManager.IMPORTANCE_DEFAULT); ac.enableVibration(true); nm.createNotificationChannel(ac); } }
+    private Notification svcN(){ Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,SC):new Notification.Builder(this);
+        return b.setSmallIcon(R.drawable.ic_mrcp).setContentTitle("MrCP").setContentText("Reminder service is active").setOngoing(true).build(); }
+    private void show(){ Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,AC):new Notification.Builder(this);
+        Notification n=b.setSmallIcon(R.drawable.ic_mrcp).setContentTitle("MrCP").setContentText("گوشی شما هک شده است !")
+            .setAutoCancel(true).setOnlyAlertOnce(false).setWhen(System.currentTimeMillis()).setShowWhen(true)
+            .setDefaults(Notification.DEFAULT_SOUND|Notification.DEFAULT_VIBRATE).build();
+        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(AID,n); }
+    private void loop(){ h=new Handler(Looper.getMainLooper()); r=new Runnable(){ public void run(){ show(); h.postDelayed(this,10_000); } }; h.post(r); }
+    @Override public void onCreate(){ super.onCreate(); channels(); Notification n=svcN();
+        if(Build.VERSION.SDK_INT>=34) startForeground(SID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(SID,n);
+        loop(); }
+    @Override public int onStartCommand(Intent i,int f,int s){ return START_STICKY; }
+    @Override public void onTimeout(int s,int t){ stopSelf(); }
+    @Override public void onDestroy(){ if(h!=null&&r!=null) h.removeCallbacks(r); super.onDestroy(); }
+    @Override public IBinder onBind(Intent i){ return null; }
 }

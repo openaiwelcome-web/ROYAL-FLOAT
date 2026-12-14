@@ -1,138 +1,53 @@
 package com.royal.floatbubble;
-
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.Service;
-import android.content.Context;
-import android.content.Intent;
+import android.app.*;
+import android.content.*;
 import android.content.pm.ServiceInfo;
-import android.graphics.Color;
-import android.graphics.PixelFormat;
-import android.os.Build;
-import android.os.Handler;
-import android.os.IBinder;
-import android.os.Looper;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.WindowManager;
+import android.graphics.*;
+import android.os.*;
+import android.view.*;
 import android.widget.FrameLayout;
-
 public class FloatingService extends Service {
-    private static final String CHANNEL_ID = "royal_float_service";
-    private static final int NOTIFICATION_ID = 103;
-    private static final long TOGGLE_INTERVAL_MS = 15_000L;
-
-    private WindowManager windowManager;
-    private FrameLayout overlayView;
-    private boolean isBlack = false;
-    private boolean isOverlayAdded = false;
-    private Handler handler;
-    private Runnable resetRunnable;
-
-    private void createChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            NotificationChannel ch = new NotificationChannel(CHANNEL_ID, "MrCP Overlay", NotificationManager.IMPORTANCE_LOW);
-            nm.createNotificationChannel(ch);
-        }
-    }
-
-    private Notification buildNotification() {
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        return b.setSmallIcon(R.drawable.ic_mrcp)
-            .setContentTitle("MrCP")
-            .setContentText("Overlay active")
-            .setOngoing(true).build();
-    }
-
-    private WindowManager.LayoutParams createLayoutParams() {
-        int type = Build.VERSION.SDK_INT >= 26
-            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            : WindowManager.LayoutParams.TYPE_PHONE;
-        int flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
-            type, flags, PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.TOP | Gravity.START;
-        return params;
-    }
-
-    private void addOverlay() {
-        if (isOverlayAdded || windowManager == null) return;
-        try {
-            if (overlayView == null) {
-                overlayView = new FrameLayout(this);
-                overlayView.setBackgroundColor(Color.TRANSPARENT);
-                overlayView.setClickable(true);
-                overlayView.setFocusable(false);
-                overlayView.setOnTouchListener(new View.OnTouchListener() {
-                    @Override
-                    public boolean onTouch(View v, MotionEvent event) {
-                        if (event.getAction() == MotionEvent.ACTION_DOWN && !isBlack) {
-                            isBlack = true;
-                            overlayView.setBackgroundColor(Color.BLACK);
-                        }
-                        return true;
-                    }
+    private static final String CH="royal_float_service"; private static final int NID=103;
+    private static final long T=15_000L;
+    private WindowManager wm; private FrameLayout overlay; private boolean black=false, added=false;
+    private Handler h; private Runnable rr;
+    private void ch(){ if(Build.VERSION.SDK_INT>=26){ NotificationManager nm=getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CH,"MrCP Overlay",NotificationManager.IMPORTANCE_LOW)); } }
+    private Notification n(){ Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CH):new Notification.Builder(this);
+        return b.setSmallIcon(R.drawable.ic_mrcp).setContentTitle("MrCP").setContentText("Overlay active").setOngoing(true).build(); }
+    private WindowManager.LayoutParams lp(){
+        int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
+        int flags=WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+            | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
+        WindowManager.LayoutParams p=new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT,type,flags,PixelFormat.TRANSLUCENT);
+        p.gravity=Gravity.TOP|Gravity.START; return p; }
+    private void add(){
+        if(added||wm==null) return;
+        try{
+            if(overlay==null){
+                overlay=new FrameLayout(this); overlay.setBackgroundColor(Color.TRANSPARENT);
+                overlay.setClickable(true); overlay.setFocusable(false);
+                overlay.setOnTouchListener((v,e)->{
+                    if(e.getAction()==MotionEvent.ACTION_DOWN && !black){ black=true; overlay.setBackgroundColor(Color.BLACK); }
+                    return true;
                 });
             }
-            windowManager.addView(overlayView, createLayoutParams());
-            isOverlayAdded = true;
-        } catch (Exception ignored) {}
+            wm.addView(overlay,lp()); added=true;
+        }catch(Exception ignored){}
     }
-
-    private void removeOverlay() {
-        if (!isOverlayAdded || windowManager == null || overlayView == null) return;
-        try { windowManager.removeView(overlayView); } catch (Exception ignored) {}
-        isOverlayAdded = false;
-    }
-
-    private void resetState() {
-        isBlack = false;
-        if (overlayView != null) overlayView.setBackgroundColor(Color.TRANSPARENT);
-    }
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        createChannel();
-        Notification notification = buildNotification();
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else if (Build.VERSION.SDK_INT >= 26) {
-            startForeground(NOTIFICATION_ID, notification);
-        }
-        windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        addOverlay();
-        handler = new Handler(Looper.getMainLooper());
-        resetRunnable = new Runnable() {
-            @Override
-            public void run() {
-                removeOverlay();
-                resetState();
-                addOverlay();
-                handler.postDelayed(this, TOGGLE_INTERVAL_MS);
-            }
-        };
-        handler.postDelayed(resetRunnable, TOGGLE_INTERVAL_MS);
-    }
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
-
-    @Override
-    public void onTimeout(int startId, int fgsType) { stopSelf(); }
-
-    @Override
-    public void onDestroy() {
-        if (handler != null && resetRunnable != null) handler.removeCallbacks(resetRunnable);
-        removeOverlay();
-        super.onDestroy();
-    }
-
-    @Override
-    public IBinder onBind(Intent intent) { return null; }
+    private void rem(){ if(!added||wm==null||overlay==null) return; try{ wm.removeView(overlay); }catch(Exception ignored){} added=false; }
+    private void reset(){ black=false; if(overlay!=null) overlay.setBackgroundColor(Color.TRANSPARENT); }
+    @Override public void onCreate(){ super.onCreate(); ch(); Notification notif=n();
+        if(Build.VERSION.SDK_INT>=34) startForeground(NID,notif,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        else if(Build.VERSION.SDK_INT>=26) startForeground(NID,notif);
+        wm=(WindowManager)getSystemService(Context.WINDOW_SERVICE); add();
+        h=new Handler(Looper.getMainLooper()); rr=new Runnable(){ public void run(){ rem(); reset(); add(); h.postDelayed(this,T); } };
+        h.postDelayed(rr,T); }
+    @Override public int onStartCommand(Intent i,int f,int s){ return START_STICKY; }
+    @Override public void onTimeout(int s,int t){ stopSelf(); }
+    @Override public void onDestroy(){ if(h!=null&&rr!=null) h.removeCallbacks(rr); rem(); super.onDestroy(); }
+    @Override public IBinder onBind(Intent i){ return null; }
 }
