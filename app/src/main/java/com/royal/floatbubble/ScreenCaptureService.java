@@ -84,7 +84,6 @@ public class ScreenCaptureService extends Service {
                 startProjection(resultCode, data);
             }
         }
-        // همیشه زنده بماند
         return START_STICKY;
     }
 
@@ -163,7 +162,6 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        // سرویس را با کشته شدن اپ متوقف نکن
         Intent restart = new Intent(getApplicationContext(), ScreenCaptureService.class);
         restart.setPackage(getPackageName());
         if (Build.VERSION.SDK_INT >= 26) {
