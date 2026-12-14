@@ -1,19 +1,26 @@
 package com.royal.floatbubble;
 
-import android.app.*;
-import android.os.*;
-import android.content.*;
+import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.provider.Settings;
-import android.net.Uri;
-import android.Manifest;
-import android.graphics.*;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
 import android.view.Gravity;
-import android.view.View;
-import android.widget.*;
+import android.widget.GridLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.Manifest;
+
 import java.io.File;
-import java.util.*;
+import java.util.Arrays;
 
 public class MainActivity extends Activity {
 
@@ -62,7 +69,6 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.rgb(15, 23, 42));
         root.setPadding(20, 20, 20, 20);
 
-        // هدر با پروفایل MR
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -86,7 +92,6 @@ public class MainActivity extends Activity {
         header.addView(profile);
         header.addView(title);
 
-        // اسکرول‌ویو برای گالری
         ScrollView scrollView = new ScrollView(this);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -143,7 +148,13 @@ public class MainActivity extends Activity {
         if (bmp != null) iv.setImageBitmap(bmp);
         iv.setBackgroundColor(Color.BLACK);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        iv.setOnClickListener(v -> loadScreenshots());
+        iv.setOnClickListener(v -> {
+            // بازگشت به گالری
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
         setContentView(iv);
     }
 
