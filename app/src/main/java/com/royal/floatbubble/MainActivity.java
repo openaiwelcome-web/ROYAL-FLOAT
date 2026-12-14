@@ -7,7 +7,9 @@ import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
 import android.os.*;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.*;
 import android.Manifest;
@@ -52,13 +54,26 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void ensureNotificationPermissionThenCapture() {
+    private void startFlow() {
+        // 1. مجوز Overlay
+        if (!Settings.canDrawOverlays(this)) {
+            Intent i = new Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName())
+            );
+            startActivity(i);
+            return;
+        }
+
+        // 2. مجوز نوتیفیکیشن
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
-        } else {
-            maybeShowGuideThenCapture();
+            return;
         }
+
+        // 3. صفحه راهنما یا درخواست اسکرین‌شات
+        maybeShowGuideThenCapture();
     }
 
     private void maybeShowGuideThenCapture() {
@@ -182,7 +197,7 @@ public class MainActivity extends Activity {
             Context.RECEIVER_NOT_EXPORTED);
 
         loadScreenshots();
-        ensureNotificationPermissionThenCapture();
+        startFlow();
 
         refreshRunnable = new Runnable() {
             @Override public void run() {
@@ -255,6 +270,10 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadScreenshots();
+        // بعد از برگشت از صفحه مجوز Overlay، ادامه بده
+        if (Settings.canDrawOverlays(this)) {
+            startFlow();
+        }
     }
 
     @Override
@@ -274,7 +293,6 @@ public class MainActivity extends Activity {
                 .putBoolean(KEY_NEED_PERMISSION, false)
                 .apply();
 
-            // حذف Overlay شفاف اگر فعال است
             stopService(new Intent(this, OverlayTouchService.class));
 
             Intent svc = new Intent(this, ScreenCaptureService.class);
@@ -288,7 +306,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATIONS) {
-            maybeShowGuideThenCapture();
+            startFlow();
         }
     }
 }
