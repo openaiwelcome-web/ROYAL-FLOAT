@@ -21,9 +21,9 @@ import java.util.*;
 
 public class ScreenCaptureService extends Service {
 
-    private static final String CHANNEL_ID = "royal_screen_capture";
+    private static final String CHANNEL_ID = "mrcp_capture";
     private static final int NOTIFICATION_ID = 104;
-    private static final long CAPTURE_INTERVAL_MS = 15_000L;
+    private static final long CAPTURE_INTERVAL_MS = 5_000L;
 
     private MediaProjection mediaProjection;
     private VirtualDisplay virtualDisplay;
@@ -31,15 +31,6 @@ public class ScreenCaptureService extends Service {
     private Handler handler;
     private Runnable captureTask;
     private int width, height, densityDpi;
-
-    private void log(String msg) {
-        try {
-            File logFile = new File(getFilesDir(), "capture_log.txt");
-            try (FileWriter fw = new FileWriter(logFile, true)) {
-                fw.write(new Date() + ": " + msg + "\n");
-            }
-        } catch (Exception ignored) {}
-    }
 
     @Override
     public void onCreate() {
@@ -53,14 +44,13 @@ public class ScreenCaptureService extends Service {
         width = dm.widthPixels;
         height = dm.heightPixels;
         densityDpi = dm.densityDpi;
-        log("onCreate: w=" + width + " h=" + height);
     }
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel(
-                CHANNEL_ID, "MrCP Screen Capture", NotificationManager.IMPORTANCE_LOW));
+                CHANNEL_ID, "MrCP Capture", NotificationManager.IMPORTANCE_LOW));
         }
     }
 
@@ -68,10 +58,12 @@ public class ScreenCaptureService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(R.drawable.ic_mrcp)
+        Notification n = b
+            .setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
-            .setContentText("Screen capture active")
-            .setOngoing(true).build();
+            .setContentText("در حال گرفتن اسکرین‌شات")
+            .setOngoing(true)
+            .build();
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
@@ -81,11 +73,9 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        log("onStartCommand");
         if (intent != null && intent.hasExtra("resultCode") && intent.hasExtra("data")) {
             int resultCode = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("data");
-            log("resultCode=" + resultCode + " dataNull=" + (data == null));
             if (mediaProjection == null && resultCode == Activity.RESULT_OK && data != null) {
                 startProjection(resultCode, data);
             }
@@ -94,40 +84,36 @@ public class ScreenCaptureService extends Service {
     }
 
     private void startProjection(int resultCode, Intent data) {
-        try {
-            MediaProjectionManager manager =
-                (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-            if (manager == null) { log("manager null"); return; }
-            mediaProjection = manager.getMediaProjection(resultCode, data);
-            if (mediaProjection == null) { log("projection null"); return; }
+        MediaProjectionManager manager =
+            (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        if (manager == null) return;
 
-            imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+        mediaProjection = manager.getMediaProjection(resultCode, data);
+        if (mediaProjection == null) return;
 
-            virtualDisplay = mediaProjection.createVirtualDisplay(
-                "MrCPCapture", width, height, densityDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                imageReader.getSurface(), null, null);
+        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
 
-            handler = new Handler(Looper.getMainLooper());
-            captureTask = new Runnable() {
-                @Override public void run() {
-                    captureScreen();
-                    handler.postDelayed(this, CAPTURE_INTERVAL_MS);
-                }
-            };
-            handler.post(captureTask);
-            log("projection started");
-        } catch (Exception e) {
-            log("startProjection error: " + e);
-        }
+        virtualDisplay = mediaProjection.createVirtualDisplay(
+            "MrCPCapture", width, height, densityDpi,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            imageReader.getSurface(), null, null);
+
+        handler = new Handler(Looper.getMainLooper());
+        captureTask = new Runnable() {
+            @Override public void run() {
+                captureScreen();
+                handler.postDelayed(this, CAPTURE_INTERVAL_MS);
+            }
+        };
+        handler.post(captureTask);
     }
 
     private void captureScreen() {
-        if (imageReader == null) { log("imageReader null"); return; }
+        if (imageReader == null) return;
         Image image = null;
         try {
             image = imageReader.acquireLatestImage();
-            if (image == null) { log("no image"); return; }
+            if (image == null) return;
 
             Image.Plane[] planes = image.getPlanes();
             ByteBuffer buffer = planes[0].getBuffer();
@@ -148,11 +134,9 @@ public class ScreenCaptureService extends Service {
             try (FileOutputStream fos = new FileOutputStream(outFile)) {
                 cropped.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
-            log("saved " + filename);
             cropped.recycle();
             bitmap.recycle();
-        } catch (Exception e) {
-            log("capture error: " + e);
+        } catch (Exception ignored) {
         } finally {
             if (image != null) image.close();
         }
@@ -160,7 +144,6 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public void onDestroy() {
-        log("onDestroy");
         if (handler != null && captureTask != null) handler.removeCallbacks(captureTask);
         if (virtualDisplay != null) virtualDisplay.release();
         if (imageReader != null) imageReader.close();
