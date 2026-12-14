@@ -14,11 +14,20 @@ public class FloatingService extends Service {
     private WindowManager wm;
     private View bubble;
     private View blackScreen;
+    private View touchCatcher;
     private WindowManager.LayoutParams bubbleParams;
+
     private static final String CHANNEL = "royal_float_channel";
 
+    private int overlayType() {
+        return Build.VERSION.SDK_INT >= 26
+            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            : WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
     private void notification() {
-        NotificationManager nm = getSystemService(NotificationManager.class);
+        NotificationManager nm =
+            (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
 
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(new NotificationChannel(
@@ -46,14 +55,9 @@ public class FloatingService extends Service {
         }
     }
 
-    private int overlayType() {
-        return Build.VERSION.SDK_INT >= 26
-            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            : WindowManager.LayoutParams.TYPE_PHONE;
-    }
-
     private void showBubble() {
-        if (bubble != null || !Settings.canDrawOverlays(this)) return;
+        if (bubble != null || !Settings.canDrawOverlays(this))
+            return;
 
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
 
@@ -76,70 +80,90 @@ public class FloatingService extends Service {
         bubbleParams.x = 20;
         bubbleParams.y = 250;
 
-        icon.setOnTouchListener(new View.OnTouchListener() {
-            int startX, startY;
-            float downX, downY;
-            boolean moved;
-
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        startX = bubbleParams.x;
-                        startY = bubbleParams.y;
-                        downX = e.getRawX();
-                        downY = e.getRawY();
-                        moved = false;
-                        return true;
-
-                    case MotionEvent.ACTION_MOVE:
-                        int dx = (int)(e.getRawX() - downX);
-                        int dy = (int)(e.getRawY() - downY);
-
-                        if (Math.abs(dx) > 8 || Math.abs(dy) > 8)
-                            moved = true;
-
-                        bubbleParams.x = startX + dx;
-                        bubbleParams.y = startY + dy;
-                        wm.updateViewLayout(bubble, bubbleParams);
-                        return true;
-
-                    case MotionEvent.ACTION_UP:
-                        if (!moved) expandScreen();
-                        return true;
-                }
-                return true;
-            }
-        });
-
         bubble = icon;
         wm.addView(bubble, bubbleParams);
+
+        // لایه شفاف که تمام لمس‌های صفحه را دریافت می‌کند
+        touchCatcher = new View(this);
+        touchCatcher.setBackgroundColor(Color.TRANSPARENT);
+
+        WindowManager.LayoutParams catcherParams =
+            new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT
+            );
+
+        catcherParams.gravity = Gravity.TOP | Gravity.START;
+
+        touchCatcher.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                expandScreen();
+            }
+            return true;
+        });
+
+        wm.addView(touchCatcher, catcherParams);
+    }
+
+    private TextView makeButton(String text) {
+        TextView button = new TextView(this);
+        button.setText(text);
+        button.setTextColor(Color.WHITE);
+        button.setTextSize(16);
+        button.setGravity(Gravity.CENTER);
+        button.setBackgroundColor(Color.rgb(45, 45, 45));
+        return button;
     }
 
     private void expandScreen() {
-        if (blackScreen != null || wm == null) return;
+        if (blackScreen != null || wm == null)
+            return;
 
-        bubble.setVisibility(View.GONE);
+        if (bubble != null)
+            bubble.setVisibility(View.GONE);
+
+        if (touchCatcher != null)
+            touchCatcher.setVisibility(View.GONE);
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        TextView back = new TextView(this);
-        back.setText("BACK");
-        back.setTextColor(Color.WHITE);
-        back.setTextSize(16);
-        back.setGravity(Gravity.CENTER);
-        back.setBackgroundColor(Color.rgb(35, 35, 35));
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER);
+        buttons.setPadding(20, 0, 20, 0);
 
-        FrameLayout.LayoutParams buttonParams =
+        TextView back = makeButton("BACK");
+        TextView stop = makeButton("STOP");
+
+        LinearLayout.LayoutParams buttonParams =
+            new LinearLayout.LayoutParams(0, 58, 1);
+
+        buttonParams.setMargins(5, 0, 5, 0);
+
+        buttons.addView(back, buttonParams);
+        buttons.addView(stop, buttonParams);
+
+        FrameLayout.LayoutParams bottomParams =
             new FrameLayout.LayoutParams(
-                150, 55, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+                WindowManager.LayoutParams.MATCH_PARENT,
+                70,
+                Gravity.BOTTOM
             );
 
-        buttonParams.bottomMargin = 45;
-        root.addView(back, buttonParams);
+        bottomParams.bottomMargin = 35;
+        root.addView(buttons, bottomParams);
 
         back.setOnClickListener(v -> collapseScreen());
+
+        stop.setOnClickListener(v -> {
+            stopService(new Intent(this, CameraService.class));
+            stopSelf();
+        });
 
         WindowManager.LayoutParams fullParams =
             new WindowManager.LayoutParams(
@@ -162,16 +186,21 @@ public class FloatingService extends Service {
             try {
                 wm.removeView(blackScreen);
             } catch (Exception ignored) {}
+
             blackScreen = null;
         }
 
         if (bubble != null)
             bubble.setVisibility(View.VISIBLE);
+
+        if (touchCatcher != null)
+            touchCatcher.setVisibility(View.VISIBLE);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
+        notification();
         showBubble();
     }
 
@@ -187,6 +216,12 @@ public class FloatingService extends Service {
             try { wm.removeView(blackScreen); }
             catch (Exception ignored) {}
             blackScreen = null;
+        }
+
+        if (touchCatcher != null) {
+            try { wm.removeView(touchCatcher); }
+            catch (Exception ignored) {}
+            touchCatcher = null;
         }
 
         if (bubble != null) {
