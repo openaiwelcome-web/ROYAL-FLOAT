@@ -13,7 +13,17 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
 
-    private void startCamera() {
+    private Button toggleButton;
+    private boolean running;
+    private boolean startRequested = false;
+
+    private void updateButton() {
+        if (toggleButton != null) {
+            toggleButton.setText(running ? "STOP" : "START");
+        }
+    }
+
+    private void startEverything() {
         if (checkSelfPermission(Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(
@@ -29,38 +39,58 @@ public class MainActivity extends Activity {
             return;
         }
 
-        Intent i = new Intent(this, CameraService.class);
-        if (Build.VERSION.SDK_INT >= 26)
-            startForegroundService(i);
-        else
-            startService(i);
-    }
-
-    private void startBubble() {
         if (!Settings.canDrawOverlays(this)) {
             Intent i = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName()));
+                Uri.parse("package:" + getPackageName())
+            );
             startActivity(i);
             return;
         }
 
-        Intent i = new Intent(this, FloatingService.class);
-        if (Build.VERSION.SDK_INT >= 26)
-            startForegroundService(i);
-        else
-            startService(i);
+        Intent camera = new Intent(this, CameraService.class);
+        Intent floating = new Intent(this, FloatingService.class);
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            startForegroundService(camera);
+            startForegroundService(floating);
+        } else {
+            startService(camera);
+            startService(floating);
+        }
+
+        running = true;
+        startRequested = false;
+        getPreferences(MODE_PRIVATE)
+            .edit().putBoolean("running", true).apply();
+        updateButton();
+    }
+
+    private void stopEverything() {
+        stopService(new Intent(this, CameraService.class));
+        stopService(new Intent(this, FloatingService.class));
+
+        running = false;
+        startRequested = false;
+
+        getPreferences(MODE_PRIVATE)
+            .edit().putBoolean("running", false).apply();
+
+        updateButton();
     }
 
     @Override
-    public void onCreate(Bundle b) {
+    protected void onCreate(Bundle b) {
         super.onCreate(b);
+
+        running = getPreferences(MODE_PRIVATE)
+            .getBoolean("running", false);
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(1);
         layout.setGravity(Gravity.CENTER);
         layout.setPadding(35, 35, 35, 35);
-        layout.setBackgroundColor(Color.rgb(17,24,39));
+        layout.setBackgroundColor(Color.rgb(17, 24, 39));
 
         TextView title = new TextView(this);
         title.setText("ROYAL FLOAT");
@@ -68,49 +98,46 @@ public class MainActivity extends Activity {
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
 
-        Button bubble = new Button(this);
-        bubble.setText("ACTIVATE FLOATING ICON");
-        bubble.setOnClickListener(v -> startBubble());
+        toggleButton = new Button(this);
+        toggleButton.setTextSize(18);
+        updateButton();
 
-        Button camera = new Button(this);
-        camera.setText("START FRONT CAMERA");
-        camera.setOnClickListener(v -> startCamera());
-
-
-        Button black = new Button(this);
-        black.setText("BLACK SCREEN");
-        black.setOnClickListener(v -> {
-            startActivity(new Intent(this, BlackScreenActivity.class));
-        });
-
-        Button stop = new Button(this);
-        stop.setText("STOP CAMERA");
-        stop.setOnClickListener(v -> {
-            stopService(new Intent(this, CameraService.class));
+        toggleButton.setOnClickListener(v -> {
+            if (running) {
+                stopEverything();
+            } else {
+                startRequested = true;
+                startEverything();
+            }
         });
 
         layout.addView(title);
-        layout.addView(bubble);
-        layout.addView(camera);
-        layout.addView(black);
-        layout.addView(stop);
+        layout.addView(toggleButton);
 
         setContentView(layout);
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+
+        if (startRequested && Settings.canDrawOverlays(this)) {
+            startEverything();
+        }
+    }
+
+    @Override
     public void onRequestPermissionsResult(
         int requestCode, String[] permissions, int[] results) {
-        super.onRequestPermissionsResult(requestCode, permissions, results);
 
-        if (requestCode == 20 && results.length > 0 &&
-            results[0] == PackageManager.PERMISSION_GRANTED) {
-            startCamera();
-        }
+        super.onRequestPermissionsResult(
+            requestCode, permissions, results);
 
-        if (requestCode == 30 && results.length > 0 &&
+        if (results.length > 0 &&
             results[0] == PackageManager.PERMISSION_GRANTED) {
-            startCamera();
+            startEverything();
+        } else {
+            startRequested = false;
         }
     }
 }
