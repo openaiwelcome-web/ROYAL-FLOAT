@@ -91,7 +91,8 @@ public class MainActivity extends Activity {
 
         layout.addView(title);
         layout.addView(bubble);
-        layout.addView(camera);\n        layout.addView(black);
+        layout.addView(camera);
+        layout.addView(black);
         layout.addView(stop);
 
         setContentView(layout);
