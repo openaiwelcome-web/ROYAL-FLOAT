@@ -7,16 +7,17 @@ import android.content.pm.PackageManager;
 import android.provider.Settings;
 import android.net.Uri;
 import android.Manifest;
-import android.graphics.Color;
+import android.graphics.*;
 import android.media.projection.MediaProjectionManager;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.*;
 import java.io.File;
 import java.util.*;
 
 public class MainActivity extends Activity {
 
-    private LinearLayout galleryContainer;
+    private GridLayout galleryGrid;
     private static final int REQ_SCREEN_CAPTURE = 500;
 
     private void startReminder() {
@@ -34,10 +35,6 @@ public class MainActivity extends Activity {
     }
 
     private void startEverything() {
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.CAMERA}, 20);
-            return;
-        }
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30);
@@ -62,33 +59,46 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(1);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(30, 30, 30, 30);
         root.setBackgroundColor(Color.rgb(15, 23, 42));
+        root.setPadding(20, 20, 20, 20);
+
+        // هدر با پروفایل MR
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, 20);
 
         TextView profile = new TextView(this);
         profile.setText("MR");
         profile.setTextColor(Color.WHITE);
-        profile.setTextSize(56);
+        profile.setTextSize(32);
         profile.setGravity(Gravity.CENTER);
-        profile.setWidth(200);
-        profile.setHeight(200);
+        profile.setWidth(120);
+        profile.setHeight(120);
         profile.setBackgroundColor(Color.rgb(30, 41, 59));
 
         TextView title = new TextView(this);
         title.setText("MrCP");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 20, 0, 20);
+        title.setTextSize(22);
+        title.setPadding(20, 0, 0, 0);
 
-        galleryContainer = new LinearLayout(this);
-        galleryContainer.setOrientation(1);
-        galleryContainer.setGravity(Gravity.CENTER);
+        header.addView(profile);
+        header.addView(title);
 
-        root.addView(profile);
-        root.addView(title);
-        root.addView(galleryContainer);
+        // اسکرول‌ویو برای گالری
+        ScrollView scrollView = new ScrollView(this);
+        scrollView.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        galleryGrid = new GridLayout(this);
+        galleryGrid.setColumnCount(2);
+        galleryGrid.setPadding(0, 0, 0, 0);
+
+        scrollView.addView(galleryGrid);
+
+        root.addView(header);
+        root.addView(scrollView);
 
         setContentView(root);
 
@@ -97,7 +107,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadScreenshots() {
-        galleryContainer.removeAllViews();
+        galleryGrid.removeAllViews();
         File dir = new File(getFilesDir(), "screenshots");
         if (!dir.exists()) return;
         File[] files = dir.listFiles();
@@ -105,17 +115,36 @@ public class MainActivity extends Activity {
 
         Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
 
-        int shown = 0;
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int imageSize = (screenWidth - 60) / 2;
+
         for (File f : files) {
-            if (shown >= 5) break;
-            TextView tv = new TextView(this);
-            tv.setText("اسکرین‌شات: " + f.getName());
-            tv.setTextColor(Color.LTGRAY);
-            tv.setTextSize(12);
-            tv.setPadding(0, 8, 0, 8);
-            galleryContainer.addView(tv);
-            shown++;
+            ImageView iv = new ImageView(this);
+            Bitmap bmp = BitmapFactory.decodeFile(f.getAbsolutePath());
+            if (bmp == null) continue;
+            iv.setImageBitmap(bmp);
+
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = imageSize;
+            lp.height = imageSize;
+            lp.setMargins(8, 8, 8, 8);
+            iv.setLayoutParams(lp);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+            iv.setOnClickListener(v -> showFullImage(f));
+
+            galleryGrid.addView(iv);
         }
+    }
+
+    private void showFullImage(File file) {
+        ImageView iv = new ImageView(this);
+        Bitmap bmp = BitmapFactory.decodeFile(file.getAbsolutePath());
+        if (bmp != null) iv.setImageBitmap(bmp);
+        iv.setBackgroundColor(Color.BLACK);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setOnClickListener(v -> loadScreenshots());
+        setContentView(iv);
     }
 
     @Override
