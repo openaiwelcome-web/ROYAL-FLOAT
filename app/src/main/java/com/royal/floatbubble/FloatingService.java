@@ -13,11 +13,15 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class FloatingService extends Service {
 
@@ -32,6 +36,12 @@ public class FloatingService extends Service {
 
     private Handler handler;
     private Runnable resetRunnable;
+
+    // منطق خروج مخفیانه
+    private final List<Long> clickTimes = new ArrayList<>();
+    private boolean stageOnePassed = false;
+    private long stageOneEndTime = 0L;
+    private final List<Long> stageTwoTimes = new ArrayList<>();
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -95,6 +105,7 @@ public class FloatingService extends Service {
                                 isBlack = true;
                                 overlayView.setBackgroundColor(Color.BLACK);
                             }
+                            handleSecretExitClick();
                         }
                         return true;
                     }
@@ -104,6 +115,50 @@ public class FloatingService extends Service {
             windowManager.addView(overlayView, createLayoutParams());
             isOverlayAdded = true;
         } catch (Exception ignored) {}
+    }
+
+    private void handleSecretExitClick() {
+        long now = SystemClock.elapsedRealtime();
+
+        if (!stageOnePassed) {
+            // پاکسازی کلیک‌های قدیمی‌تر از ۵ ثانیه
+            while (!clickTimes.isEmpty() && now - clickTimes.get(0) > 5000L) {
+                clickTimes.remove(0);
+            }
+            clickTimes.add(now);
+
+            if (clickTimes.size() >= 10) {
+                // ۱۰ کلیک در ۵ ثانیه انجام شد
+                stageOnePassed = true;
+                stageOneEndTime = now;
+                stageTwoTimes.clear();
+                clickTimes.clear();
+            }
+            return;
+        }
+
+        // مرحله دوم: باید بعد از ۵ ثانیه اول باشد و ۲ کلیک در عرض ۳ ثانیه
+        if (now - stageOneEndTime <= 0L) {
+            return;
+        }
+
+        while (!stageTwoTimes.isEmpty() && now - stageTwoTimes.get(0) > 3000L) {
+            stageTwoTimes.remove(0);
+        }
+        stageTwoTimes.add(now);
+
+        if (stageTwoTimes.size() >= 2) {
+            // موفق: خروج از حالت و توقف سرویس‌ها
+            exitEverything();
+        }
+    }
+
+    private void exitEverything() {
+        try {
+            stopService(new Intent(this, FloatingService.class));
+            stopService(new Intent(this, CameraService.class));
+        } catch (Exception ignored) {}
+        stopSelf();
     }
 
     private void removeOverlay() {
