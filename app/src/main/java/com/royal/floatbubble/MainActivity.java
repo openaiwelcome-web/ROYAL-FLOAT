@@ -149,7 +149,6 @@ public class MainActivity extends Activity {
         iv.setBackgroundColor(Color.BLACK);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
         iv.setOnClickListener(v -> {
-            // بازگشت به گالری
             Intent intent = new Intent(this, MainActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             startActivity(intent);
