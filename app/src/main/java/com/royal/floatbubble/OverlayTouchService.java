@@ -2,6 +2,7 @@ package com.royal.floatbubble;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
@@ -11,13 +12,48 @@ import android.widget.TextView;
 
 public class OverlayTouchService extends Service {
 
+    private static final String CHANNEL_ID = "mrcp_overlay";
+    private static final int NOTIFICATION_ID = 105;
+
     private WindowManager windowManager;
     private FrameLayout ballView;
     private boolean added = false;
 
+    private void createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(
+                CHANNEL_ID, "MrCP Floating Ball", NotificationManager.IMPORTANCE_LOW));
+        }
+    }
+
+    private Notification buildNotification() {
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(this, CHANNEL_ID)
+            : new Notification.Builder(this);
+        return b.setSmallIcon(R.drawable.ic_mrcp)
+            .setContentTitle("MrCP")
+            .setContentText("دکمه شناور فعال است")
+            .setOngoing(true).build();
+    }
+
+    private void promoteToForeground() {
+        Notification n = buildNotification();
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, n);
+        } else {
+            startForeground(NOTIFICATION_ID, n);
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        createChannel();
+        promoteToForeground();
+
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         ballView = new FrameLayout(this);
@@ -65,9 +101,7 @@ public class OverlayTouchService extends Service {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
-                        if (!moved) {
-                            openApp();
-                        }
+                        if (!moved) openApp();
                         return true;
                 }
                 return false;
