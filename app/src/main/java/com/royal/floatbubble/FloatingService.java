@@ -172,7 +172,6 @@ public class FloatingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        notification();
         showBubble();
     }
 
@@ -196,7 +195,6 @@ public class FloatingService extends Service {
             bubble = null;
         }
 
-        stopForeground(true);
         super.onDestroy();
     }
 
