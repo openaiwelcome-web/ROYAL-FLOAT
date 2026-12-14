@@ -17,6 +17,10 @@ public class MainActivity extends Activity {
     private GridLayout galleryGrid;
     private static final int REQ_SCREEN_CAPTURE = 500;
     private static final int REQ_NOTIFICATIONS = 600;
+    private static final String PREFS = "mrcp_prefs";
+    private static final String KEY_CAPTURE_GRANTED = "capture_granted";
+    private static final String KEY_SERVICE_RUNNING = "service_running";
+
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
 
@@ -38,8 +42,34 @@ public class MainActivity extends Activity {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
         } else {
+            startCaptureOrService();
+        }
+    }
+
+    private void startCaptureOrService() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean granted = prefs.getBoolean(KEY_CAPTURE_GRANTED, false);
+
+        if (granted) {
+            // قبلاً اجازه گرفته شده؛ سعی کن سرویس را بدون پاپ‌آپ جدید استارت کنی
+            // اگر سرویس از قبل زنده است، دوباره استارت نمی‌کنیم
+            if (!isServiceRunning()) {
+                Intent svc = new Intent(this, ScreenCaptureService.class);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+            }
+        } else {
             requestScreenCapture();
         }
+    }
+
+    private boolean isServiceRunning() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        return prefs.getBoolean(KEY_SERVICE_RUNNING, false);
+    }
+
+    private void markServiceRunning(boolean running) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+            .putBoolean(KEY_SERVICE_RUNNING, running).apply();
     }
 
     @Override
@@ -176,6 +206,12 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SCREEN_CAPTURE && resultCode == RESULT_OK && data != null) {
+            // ذخیره اجازه برای بارهای بعدی
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putBoolean(KEY_CAPTURE_GRANTED, true)
+                .putBoolean(KEY_SERVICE_RUNNING, true)
+                .apply();
+
             Intent svc = new Intent(this, ScreenCaptureService.class);
             svc.putExtra("resultCode", resultCode);
             svc.putExtra("data", data);
@@ -187,7 +223,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATIONS) {
-            requestScreenCapture();
+            startCaptureOrService();
         }
     }
 }
