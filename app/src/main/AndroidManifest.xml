@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application android:theme="@style/AppTheme" android:label="MrCP" android:icon="@drawable/ic_mrcp" android:allowBackup="false">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

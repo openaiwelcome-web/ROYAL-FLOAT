@@ -14,6 +14,8 @@ public class MainActivity extends Activity {
 
     private GridLayout galleryGrid;
     private static final int REQ_SCREEN_CAPTURE = 500;
+    private Handler refreshHandler = new Handler(Looper.getMainLooper());
+    private Runnable refreshRunnable;
 
     private final BroadcastReceiver screenshotReceiver = new BroadcastReceiver() {
         @Override
@@ -77,6 +79,15 @@ public class MainActivity extends Activity {
 
         loadScreenshots();
         startScreenCapture();
+
+        // رفرش هر ۲ ثانیه برای اطمینان از نمایش عکس‌های جدید
+        refreshRunnable = new Runnable() {
+            @Override public void run() {
+                loadScreenshots();
+                refreshHandler.postDelayed(this, 2_000);
+            }
+        };
+        refreshHandler.postDelayed(refreshRunnable, 2_000);
     }
 
     private void loadScreenshots() {
@@ -146,6 +157,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { unregisterReceiver(screenshotReceiver); } catch (Exception ignored) {}
+        if (refreshRunnable != null) refreshHandler.removeCallbacks(refreshRunnable);
         super.onDestroy();
     }
 

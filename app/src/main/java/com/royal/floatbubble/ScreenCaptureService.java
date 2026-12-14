@@ -63,7 +63,6 @@ public class ScreenCaptureService extends Service {
     public void onCreate() {
         super.onCreate();
         createChannel();
-        // اولویت مطلق: قبل از هر کاری، سرویس را پیش‌زمینه کن
         promoteToForeground();
 
         WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -76,7 +75,6 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // حالا سرویس پیش‌زمینه است، getMediaProjection امن است
         if (intent != null && intent.hasExtra("resultCode") && intent.hasExtra("data")) {
             int resultCode = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("data");
@@ -109,6 +107,7 @@ public class ScreenCaptureService extends Service {
                 handler.postDelayed(this, CAPTURE_INTERVAL_MS);
             }
         };
+        // اولین اسکرین‌شات فوری
         handler.post(captureTask);
     }
 
