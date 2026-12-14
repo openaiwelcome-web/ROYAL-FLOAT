@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private static final String KEY_CAPTURE_GRANTED = "capture_granted";
     private static final String KEY_SERVICE_RUNNING = "service_running";
     private static final String KEY_GUIDE_SHOWN = "guide_shown";
+    private static final String KEY_NEED_PERMISSION = "need_permission";
 
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
@@ -64,8 +65,9 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         boolean granted = prefs.getBoolean(KEY_CAPTURE_GRANTED, false);
         boolean guideShown = prefs.getBoolean(KEY_GUIDE_SHOWN, false);
+        boolean needPermission = prefs.getBoolean(KEY_NEED_PERMISSION, false);
 
-        if (granted) {
+        if (granted && !needPermission) {
             if (!isServiceRunning()) {
                 Intent svc = new Intent(this, ScreenCaptureService.class);
                 if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
@@ -269,7 +271,11 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putBoolean(KEY_CAPTURE_GRANTED, true)
                 .putBoolean(KEY_SERVICE_RUNNING, true)
+                .putBoolean(KEY_NEED_PERMISSION, false)
                 .apply();
+
+            // حذف Overlay شفاف اگر فعال است
+            stopService(new Intent(this, OverlayTouchService.class));
 
             Intent svc = new Intent(this, ScreenCaptureService.class);
             svc.putExtra("resultCode", resultCode);
