@@ -55,7 +55,6 @@ public class MainActivity extends Activity {
     }
 
     private void startFlow() {
-        // 1. مجوز Overlay
         if (!Settings.canDrawOverlays(this)) {
             Intent i = new Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -65,14 +64,12 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // 2. مجوز نوتیفیکیشن
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
             return;
         }
 
-        // 3. صفحه راهنما یا درخواست اسکرین‌شات
         maybeShowGuideThenCapture();
     }
 
@@ -270,7 +267,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadScreenshots();
-        // بعد از برگشت از صفحه مجوز Overlay، ادامه بده
         if (Settings.canDrawOverlays(this)) {
             startFlow();
         }

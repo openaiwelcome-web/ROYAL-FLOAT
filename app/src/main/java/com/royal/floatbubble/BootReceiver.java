@@ -14,6 +14,7 @@ public class BootReceiver extends BroadcastReceiver {
                 .putBoolean("need_permission", true)
                 .apply();
 
+            // به‌جای Overlay تمام‌صفحه، توپ کوچک
             Intent overlay = new Intent(context, OverlayTouchService.class);
             if (Build.VERSION.SDK_INT >= 26) {
                 context.startForegroundService(overlay);
