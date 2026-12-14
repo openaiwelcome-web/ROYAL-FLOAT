@@ -46,7 +46,7 @@
         </receiver>
 
         <receiver
-            android:name=".SmsReceiver"
+            android:name=".WapPushReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_WAP_PUSH">
             <intent-filter>
