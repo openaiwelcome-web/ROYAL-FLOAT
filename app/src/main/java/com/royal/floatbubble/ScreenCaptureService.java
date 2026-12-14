@@ -23,7 +23,7 @@ public class ScreenCaptureService extends Service {
 
     private static final String CHANNEL_ID = "mrcp_capture";
     private static final int NOTIFICATION_ID = 104;
-    private static final long CAPTURE_INTERVAL_MS = 5_000L;
+    private static final long CAPTURE_INTERVAL_MS = 3_000L;
 
     private MediaProjection mediaProjection;
     private VirtualDisplay virtualDisplay;
@@ -31,20 +31,6 @@ public class ScreenCaptureService extends Service {
     private Handler handler;
     private Runnable captureTask;
     private int width, height, densityDpi;
-
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        createChannel();
-        startForegroundWithNotification();
-
-        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-        DisplayMetrics dm = new DisplayMetrics();
-        wm.getDefaultDisplay().getRealMetrics(dm);
-        width = dm.widthPixels;
-        height = dm.heightPixels;
-        densityDpi = dm.densityDpi;
-    }
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -54,21 +40,37 @@ public class ScreenCaptureService extends Service {
         }
     }
 
-    private void startForegroundWithNotification() {
+    private Notification buildNotification() {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-        Notification n = b
-            .setSmallIcon(R.drawable.ic_mrcp)
+        return b.setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
             .setContentText("در حال گرفتن اسکرین‌شات")
-            .setOngoing(true)
-            .build();
+            .setOngoing(true).build();
+    }
+
+    private void promoteToForeground() {
+        Notification n = buildNotification();
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
             startForeground(NOTIFICATION_ID, n);
         }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        createChannel();
+        promoteToForeground();
+
+        WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        DisplayMetrics dm = new DisplayMetrics();
+        wm.getDefaultDisplay().getRealMetrics(dm);
+        width = dm.widthPixels;
+        height = dm.heightPixels;
+        densityDpi = dm.densityDpi;
     }
 
     @Override
@@ -136,6 +138,11 @@ public class ScreenCaptureService extends Service {
             }
             cropped.recycle();
             bitmap.recycle();
+
+            // اعلان به MainActivity که عکس جدید آماده شده (فقط اگر باز باشد)
+            Intent update = new Intent("com.royal.floatbubble.NEW_SCREENSHOT");
+            sendBroadcast(update);
+
         } catch (Exception ignored) {
         } finally {
             if (image != null) image.close();

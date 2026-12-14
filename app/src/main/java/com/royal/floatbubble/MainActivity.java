@@ -1,7 +1,7 @@
 package com.royal.floatbubble;
 
 import android.app.Activity;
-import android.content.Intent;
+import android.content.*;
 import android.graphics.*;
 import android.media.projection.MediaProjectionManager;
 import android.os.*;
@@ -14,6 +14,13 @@ public class MainActivity extends Activity {
 
     private GridLayout galleryGrid;
     private static final int REQ_SCREEN_CAPTURE = 500;
+
+    private final BroadcastReceiver screenshotReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            loadScreenshots();
+        }
+    };
 
     private void startScreenCapture() {
         MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
@@ -64,6 +71,10 @@ public class MainActivity extends Activity {
         root.addView(header);
         root.addView(scrollView);
         setContentView(root);
+
+        // ثبت گیرنده برای به‌روزرسانی زنده
+        registerReceiver(screenshotReceiver, new IntentFilter("com.royal.floatbubble.NEW_SCREENSHOT"),
+            Context.RECEIVER_NOT_EXPORTED);
 
         loadScreenshots();
         startScreenCapture();
@@ -131,6 +142,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadScreenshots();
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(screenshotReceiver); } catch (Exception ignored) {}
+        super.onDestroy();
     }
 
     @Override
