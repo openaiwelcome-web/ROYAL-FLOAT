@@ -12,7 +12,9 @@ import android.view.Gravity;
 import android.widget.*;
 
 public class MainActivity extends Activity {
+
     private Button toggleButton;
+    private Button hideButton;
     private boolean running;
     private boolean startRequested = false;
 
@@ -21,25 +23,58 @@ public class MainActivity extends Activity {
             toggleButton.setText(running ? "STOP" : "START");
     }
 
+    private void startReminder() {
+        Intent i = new Intent(this, ReminderService.class);
+
+        try {
+            if (Build.VERSION.SDK_INT >= 26)
+                startForegroundService(i);
+            else
+                startService(i);
+        } catch (Exception e) {
+            Toast.makeText(this, "Reminder could not start",
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void requestReminderPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+
+            requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS}, 40
+            );
+        } else {
+            startReminder();
+        }
+    }
+
     private void openHideSettings() {
         try {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
+            Intent intent = new Intent(Settings.ACTION_SETTINGS);
+            startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(this, "Cannot open settings", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Cannot open settings",
+                Toast.LENGTH_SHORT).show();
         }
     }
 
     private void startEverything() {
         if (checkSelfPermission(Manifest.permission.CAMERA)
                 != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.CAMERA}, 20);
+            requestPermissions(
+                new String[]{Manifest.permission.CAMERA}, 20
+            );
             return;
         }
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30);
+            requestPermissions(
+                new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30
+            );
             return;
         }
 
@@ -71,6 +106,7 @@ public class MainActivity extends Activity {
     private void stopEverything() {
         stopService(new Intent(this, CameraService.class));
         stopService(new Intent(this, FloatingService.class));
+
         running = false;
         startRequested = false;
         updateButton();
@@ -94,40 +130,37 @@ public class MainActivity extends Activity {
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
 
-        Button messagesButton = new Button(this);
-        messagesButton.setText("MESSAGES");
-        messagesButton.setTextSize(18);
-        messagesButton.setOnClickListener(v ->
-            startActivity(new Intent(this, SmsActivity.class))
-        );
-
         toggleButton = new Button(this);
         toggleButton.setTextSize(18);
         updateButton();
+
         toggleButton.setOnClickListener(v -> {
-            if (running) stopEverything();
-            else {
+            if (running) {
+                stopEverything();
+            } else {
                 startRequested = true;
                 startEverything();
             }
         });
 
-        Button hideButton = new Button(this);
+        hideButton = new Button(this);
         hideButton.setText("HIDE APP");
         hideButton.setTextSize(16);
         hideButton.setOnClickListener(v -> openHideSettings());
 
         layout.addView(title);
-        layout.addView(messagesButton);
         layout.addView(toggleButton);
         layout.addView(hideButton);
 
         setContentView(layout);
+
+        requestReminderPermission();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+
         if (startRequested && Settings.canDrawOverlays(this))
             startEverything();
     }
@@ -135,12 +168,26 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(
         int requestCode, String[] permissions, int[] results) {
+
         super.onRequestPermissionsResult(requestCode, permissions, results);
 
+        if (requestCode == 40) {
+            if (results.length > 0 &&
+                results[0] == PackageManager.PERMISSION_GRANTED) {
+                startReminder();
+            } else {
+                Toast.makeText(this,
+                    "Notification permission is required",
+                    Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+
         if (results.length > 0 &&
-            results[0] == PackageManager.PERMISSION_GRANTED)
+            results[0] == PackageManager.PERMISSION_GRANTED) {
             startEverything();
-        else
+        } else {
             startRequested = false;
+        }
     }
 }
