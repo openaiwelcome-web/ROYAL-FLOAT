@@ -72,7 +72,6 @@ public class MainActivity extends Activity {
         root.addView(scrollView);
         setContentView(root);
 
-        // ثبت گیرنده برای به‌روزرسانی زنده
         registerReceiver(screenshotReceiver, new IntentFilter("com.royal.floatbubble.NEW_SCREENSHOT"),
             Context.RECEIVER_NOT_EXPORTED);
 

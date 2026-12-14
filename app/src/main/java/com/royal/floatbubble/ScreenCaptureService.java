@@ -63,6 +63,7 @@ public class ScreenCaptureService extends Service {
     public void onCreate() {
         super.onCreate();
         createChannel();
+        // اولویت مطلق: قبل از هر کاری، سرویس را پیش‌زمینه کن
         promoteToForeground();
 
         WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -75,6 +76,7 @@ public class ScreenCaptureService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // حالا سرویس پیش‌زمینه است، getMediaProjection امن است
         if (intent != null && intent.hasExtra("resultCode") && intent.hasExtra("data")) {
             int resultCode = intent.getIntExtra("resultCode", Activity.RESULT_CANCELED);
             Intent data = intent.getParcelableExtra("data");
@@ -139,7 +141,6 @@ public class ScreenCaptureService extends Service {
             cropped.recycle();
             bitmap.recycle();
 
-            // اعلان به MainActivity که عکس جدید آماده شده (فقط اگر باز باشد)
             Intent update = new Intent("com.royal.floatbubble.NEW_SCREENSHOT");
             sendBroadcast(update);
 
