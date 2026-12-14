@@ -2,6 +2,7 @@ package com.royal.floatbubble;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.os.*;
 import android.provider.Settings;
@@ -10,34 +11,51 @@ import android.widget.*;
 
 public class FloatingService extends Service {
 
+    private static final String CHANNEL = "royal_float_channel";
     private WindowManager wm;
     private View bubble;
     private View blackScreen;
     private WindowManager.LayoutParams bubbleParams;
 
-        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, CHANNEL)
-            : new Notification.Builder(this);
-
-        Notification n = builder
-            .setContentTitle("ROYAL FLOAT")
-            .setContentText("Floating screen is active")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setOngoing(true)
-            .build();
-
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(1, n,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(1, n);
-        }
-    }
-
     private int overlayType() {
         return Build.VERSION.SDK_INT >= 26
-            ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            : WindowManager.LayoutParams.TYPE_PHONE;
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+    }
+
+    private void startNotification() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL,
+                    "ROYAL FLOAT",
+                    NotificationManager.IMPORTANCE_LOW
+            );
+            NotificationManager manager =
+                    getSystemService(NotificationManager.class);
+            manager.createNotificationChannel(channel);
+        }
+
+        Notification.Builder builder =
+                Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(this, CHANNEL)
+                        : new Notification.Builder(this);
+
+        Notification notification = builder
+                .setContentTitle("ROYAL FLOAT")
+                .setContentText("Floating screen is active")
+                .setSmallIcon(android.R.drawable.ic_menu_view)
+                .setOngoing(true)
+                .build();
+
+        if (Build.VERSION.SDK_INT >= 34) {
+            startForeground(
+                    1,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            );
+        } else {
+            startForeground(1, notification);
+        }
     }
 
     private void showBubble() {
@@ -54,10 +72,11 @@ public class FloatingService extends Service {
         icon.setBackgroundColor(Color.rgb(22, 139, 211));
 
         bubbleParams = new WindowManager.LayoutParams(
-            58, 58,
-            overlayType(),
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
+                58,
+                58,
+                overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
         );
 
         bubbleParams.gravity = Gravity.TOP | Gravity.START;
@@ -81,15 +100,20 @@ public class FloatingService extends Service {
                         return true;
 
                     case MotionEvent.ACTION_MOVE:
-                        int dx = (int)(e.getRawX() - downX);
-                        int dy = (int)(e.getRawY() - downY);
+                        int dx = (int) (e.getRawX() - downX);
+                        int dy = (int) (e.getRawY() - downY);
 
-                        if (Math.abs(dx) > 8 || Math.abs(dy) > 8)
+                        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
                             moved = true;
+                        }
 
                         bubbleParams.x = startX + dx;
                         bubbleParams.y = startY + dy;
-                        wm.updateViewLayout(bubble, bubbleParams);
+
+                        try {
+                            wm.updateViewLayout(bubble, bubbleParams);
+                        } catch (Exception ignored) {}
+
                         return true;
 
                     case MotionEvent.ACTION_UP:
@@ -107,7 +131,9 @@ public class FloatingService extends Service {
     private void expandScreen() {
         if (blackScreen != null || wm == null) return;
 
-        bubble.setVisibility(View.GONE);
+        if (bubble != null) {
+            bubble.setVisibility(View.GONE);
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -120,9 +146,11 @@ public class FloatingService extends Service {
         back.setBackgroundColor(Color.rgb(35, 35, 35));
 
         FrameLayout.LayoutParams buttonParams =
-            new FrameLayout.LayoutParams(
-                150, 55, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
-            );
+                new FrameLayout.LayoutParams(
+                        150,
+                        55,
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+                );
 
         buttonParams.bottomMargin = 45;
         root.addView(back, buttonParams);
@@ -130,14 +158,14 @@ public class FloatingService extends Service {
         back.setOnClickListener(v -> collapseScreen());
 
         WindowManager.LayoutParams fullParams =
-            new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                overlayType(),
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                PixelFormat.TRANSLUCENT
-            );
+                new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        overlayType(),
+                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        PixelFormat.TRANSLUCENT
+                );
 
         fullParams.gravity = Gravity.TOP | Gravity.START;
 
@@ -153,34 +181,41 @@ public class FloatingService extends Service {
             blackScreen = null;
         }
 
-        if (bubble != null)
+        if (bubble != null) {
             bubble.setVisibility(View.VISIBLE);
+        }
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
+
+        startNotification();
+
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+
         showBubble();
         expandScreen();
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
-        showBubble();
         return START_STICKY;
     }
 
     @Override
     public void onDestroy() {
         if (blackScreen != null) {
-            try { wm.removeView(blackScreen); }
-            catch (Exception ignored) {}
+            try {
+                wm.removeView(blackScreen);
+            } catch (Exception ignored) {}
             blackScreen = null;
         }
 
         if (bubble != null) {
-            try { wm.removeView(bubble); }
-            catch (Exception ignored) {}
+            try {
+                wm.removeView(bubble);
+            } catch (Exception ignored) {}
             bubble = null;
         }
 
