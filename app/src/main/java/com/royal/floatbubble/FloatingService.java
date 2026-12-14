@@ -37,10 +37,7 @@ public class FloatingService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
             NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID,
-                "MrCP Overlay",
-                NotificationManager.IMPORTANCE_LOW
-            );
+                CHANNEL_ID, "MrCP Overlay", NotificationManager.IMPORTANCE_LOW);
             nm.createNotificationChannel(channel);
         }
     }
@@ -49,9 +46,7 @@ public class FloatingService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-
-        return b
-            .setSmallIcon(R.drawable.ic_mrcp)
+        return b.setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
             .setContentText("Overlay active")
             .setOngoing(true)
@@ -62,31 +57,24 @@ public class FloatingService extends Service {
         int type = Build.VERSION.SDK_INT >= 26
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
-
         int flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
-
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
-            type,
-            flags,
-            PixelFormat.TRANSLUCENT
-        );
+            type, flags, PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.TOP | Gravity.START;
         return params;
     }
 
     private void addOverlay() {
         if (isOverlayAdded || windowManager == null) return;
-
         try {
             if (overlayView == null) {
                 overlayView = new FrameLayout(this);
                 overlayView.setBackgroundColor(Color.TRANSPARENT);
                 overlayView.setClickable(true);
                 overlayView.setFocusable(false);
-
                 overlayView.setOnTouchListener(new View.OnTouchListener() {
                     @Override
                     public boolean onTouch(View v, MotionEvent event) {
@@ -100,7 +88,6 @@ public class FloatingService extends Service {
                     }
                 });
             }
-
             windowManager.addView(overlayView, createLayoutParams());
             isOverlayAdded = true;
         } catch (Exception ignored) {}
@@ -108,7 +95,6 @@ public class FloatingService extends Service {
 
     private void removeOverlay() {
         if (!isOverlayAdded || windowManager == null || overlayView == null) return;
-
         try {
             windowManager.removeView(overlayView);
         } catch (Exception ignored) {}
@@ -125,24 +111,15 @@ public class FloatingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-
         createChannel();
-
         Notification notification = buildNotification();
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            );
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else if (Build.VERSION.SDK_INT >= 26) {
             startForeground(NOTIFICATION_ID, notification);
         }
-
         windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-
         addOverlay();
-
         handler = new Handler(Looper.getMainLooper());
         resetRunnable = new Runnable() {
             @Override

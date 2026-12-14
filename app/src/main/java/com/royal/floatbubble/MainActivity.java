@@ -13,52 +13,29 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
 
-    private Button toggleButton;
-    private boolean running;
-    private boolean startRequested = false;
-
-    private void updateButton() {
-        if (toggleButton != null)
-            toggleButton.setText(running ? "STOP" : "START");
-    }
-
     private void startReminder() {
         Intent i = new Intent(this, ReminderService.class);
-
         try {
             if (Build.VERSION.SDK_INT >= 26)
                 startForegroundService(i);
             else
                 startService(i);
-        } catch (Exception e) {
-            Toast.makeText(this, "Reminder could not start",
-                Toast.LENGTH_LONG).show();
-        }
+        } catch (Exception ignored) {}
     }
 
     private void startEverything() {
-        if (checkSelfPermission(Manifest.permission.CAMERA)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                new String[]{Manifest.permission.CAMERA}, 20
-            );
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, 20);
             return;
         }
-
         if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(
-                new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30
-            );
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 30);
             return;
         }
-
         if (!Settings.canDrawOverlays(this)) {
-            Intent i = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName())
-            );
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName()));
             startActivity(i);
             return;
         }
@@ -73,29 +50,12 @@ public class MainActivity extends Activity {
             startService(camera);
             startService(floating);
         }
-
         startReminder();
-
-        running = true;
-        startRequested = false;
-        updateButton();
-    }
-
-    private void stopEverything() {
-        stopService(new Intent(this, CameraService.class));
-        stopService(new Intent(this, FloatingService.class));
-        stopService(new Intent(this, ReminderService.class));
-
-        running = false;
-        startRequested = false;
-        updateButton();
     }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-
-        running = false;
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(1);
@@ -103,62 +63,38 @@ public class MainActivity extends Activity {
         layout.setPadding(35, 35, 35, 35);
         layout.setBackgroundColor(Color.rgb(15, 23, 42));
 
-        // پروفایل ساده MR در وسط
         TextView profile = new TextView(this);
         profile.setText("MR");
         profile.setTextColor(Color.WHITE);
-        profile.setTextSize(48);
+        profile.setTextSize(56);
         profile.setGravity(Gravity.CENTER);
-        profile.setWidth(180);
-        profile.setHeight(180);
+        profile.setWidth(200);
+        profile.setHeight(200);
         profile.setBackgroundColor(Color.rgb(30, 41, 59));
 
         TextView title = new TextView(this);
         title.setText("MrCP");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
+        title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 20, 0, 30);
-
-        toggleButton = new Button(this);
-        toggleButton.setTextSize(18);
-        updateButton();
-
-        toggleButton.setOnClickListener(v -> {
-            if (running) {
-                stopEverything();
-            } else {
-                startRequested = true;
-                startEverything();
-            }
-        });
+        title.setPadding(0, 24, 0, 0);
 
         layout.addView(profile);
         layout.addView(title);
-        layout.addView(toggleButton);
-
         setContentView(layout);
+
+        startEverything();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-
-        if (startRequested && Settings.canDrawOverlays(this))
-            startEverything();
+        startEverything();
     }
 
     @Override
-    public void onRequestPermissionsResult(
-        int requestCode, String[] permissions, int[] results) {
-
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-
-        if (results.length > 0 &&
-            results[0] == PackageManager.PERMISSION_GRANTED) {
-            startEverything();
-        } else {
-            startRequested = false;
-        }
+        startEverything();
     }
 }

@@ -18,20 +18,11 @@ public class ReminderService extends Service {
     private void createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
-
             NotificationChannel serviceChannel = new NotificationChannel(
-                SERVICE_CHANNEL,
-                "Reminder Service",
-                NotificationManager.IMPORTANCE_LOW
-            );
-
+                SERVICE_CHANNEL, "Reminder Service", NotificationManager.IMPORTANCE_LOW);
             NotificationChannel alertChannel = new NotificationChannel(
-                ALERT_CHANNEL,
-                "MrCP Reminders",
-                NotificationManager.IMPORTANCE_DEFAULT
-            );
+                ALERT_CHANNEL, "MrCP Reminders", NotificationManager.IMPORTANCE_DEFAULT);
             alertChannel.enableVibration(true);
-
             nm.createNotificationChannel(serviceChannel);
             nm.createNotificationChannel(alertChannel);
         }
@@ -41,9 +32,7 @@ public class ReminderService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, SERVICE_CHANNEL)
             : new Notification.Builder(this);
-
-        return b
-            .setSmallIcon(R.drawable.ic_mrcp)
+        return b.setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
             .setContentText("Reminder service is active")
             .setOngoing(true)
@@ -54,7 +43,6 @@ public class ReminderService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, ALERT_CHANNEL)
             : new Notification.Builder(this);
-
         Notification n = b
             .setSmallIcon(R.drawable.ic_mrcp)
             .setContentTitle("MrCP")
@@ -65,16 +53,12 @@ public class ReminderService extends Service {
             .setShowWhen(true)
             .setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE)
             .build();
-
-        NotificationManager nm =
-            (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.notify(ALERT_ID, n);
     }
 
     private void startReminderLoop() {
         handler = new Handler(Looper.getMainLooper());
-
         reminderTask = new Runnable() {
             @Override
             public void run() {
@@ -82,28 +66,19 @@ public class ReminderService extends Service {
                 handler.postDelayed(this, 10_000);
             }
         };
-
         handler.post(reminderTask);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-
         createChannels();
-
         Notification notification = serviceNotification();
-
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                SERVICE_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            );
+            startForeground(SERVICE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
             startForeground(SERVICE_ID, notification);
         }
-
         startReminderLoop();
     }
 
@@ -121,7 +96,6 @@ public class ReminderService extends Service {
     public void onDestroy() {
         if (handler != null && reminderTask != null)
             handler.removeCallbacks(reminderTask);
-
         super.onDestroy();
     }
 
