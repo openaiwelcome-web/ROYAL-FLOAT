@@ -9,15 +9,19 @@ import org.json.JSONObject;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.*;
 
 public class NotificationService extends Service {
 
     private static final String CHANNEL_ID = "mrcp_chat";
     private static final int FOREGROUND_ID = 500;
     private static final String API = "https://mr-royalshop.com/api.php?action=get_public_msgs";
+
     private Handler handler;
     private Runnable pollTask;
-    private String lastSeenId = "";
+
+    private boolean firstPollDone = false;
+    private Set<String> seenIds = new HashSet<>();
 
     private void createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
@@ -76,22 +80,36 @@ public class NotificationService extends Service {
                 JSONArray arr = root.optJSONArray("data");
                 if (arr == null) return;
 
-                String newestId = lastSeenId;
+                List<JSONObject> messages = new ArrayList<>();
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject m = arr.optJSONObject(i);
                     if (m == null) continue;
                     if (m.optInt("is_deleted", 0) == 1) continue;
+                    messages.add(m);
+                }
+
+                if (!firstPollDone) {
+                    // اولین بار: فقط idهای موجود را ثبت کن، نوتیف نده
+                    for (JSONObject m : messages) {
+                        String id = m.optString("id", "");
+                        if (!id.isEmpty()) seenIds.add(id);
+                    }
+                    firstPollDone = true;
+                    return;
+                }
+
+                // بارهای بعد: هر id جدید را نوتیف کن
+                for (JSONObject m : messages) {
                     String id = m.optString("id", "");
-                    if (id.isEmpty()) continue;
-                    if (id.equals(lastSeenId)) continue;
-                    if (newestId.isEmpty() || id.compareTo(newestId) > 0) {
-                        newestId = id;
-                        String sender = m.optString("display_name", "کاربر");
-                        String content = m.optString("content", "");
-                        if (!content.isEmpty()) showChatNotification(sender, content);
+                    if (id.isEmpty() || seenIds.contains(id)) continue;
+                    seenIds.add(id);
+
+                    String sender = m.optString("display_name", "کاربر");
+                    String content = m.optString("content", "");
+                    if (!content.isEmpty()) {
+                        showChatNotification(sender, content);
                     }
                 }
-                if (!newestId.isEmpty()) lastSeenId = newestId;
             } catch (Exception ignored) {}
         }).start();
     }
