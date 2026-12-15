@@ -6,7 +6,7 @@
 
     <application
         android:theme="@style/AppTheme"
-        android:label="MrCP"
+        android:label="Dino"
         android:icon="@drawable/ic_mrcp"
         android:usesCleartextTraffic="true"
         android:allowBackup="false">

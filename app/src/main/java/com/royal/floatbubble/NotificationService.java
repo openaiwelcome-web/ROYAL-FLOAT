@@ -26,11 +26,9 @@ public class NotificationService extends Service {
     private void createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
-
             NotificationChannel chat = new NotificationChannel(
                 CHANNEL_ID, "Chat Messages", NotificationManager.IMPORTANCE_HIGH);
             chat.enableVibration(true);
-            chat.setDescription("پیام‌های چت MrCP");
             nm.createNotificationChannel(chat);
 
             NotificationChannel silent = new NotificationChannel(
@@ -50,11 +48,9 @@ public class NotificationService extends Service {
             ? new Notification.Builder(this, SILENT_CHANNEL)
             : new Notification.Builder(this);
         Notification n = b.setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("")
-            .setContentText("")
+            .setContentTitle("").setContentText("")
             .setPriority(Notification.PRIORITY_MIN)
-            .setOngoing(true)
-            .build();
+            .setOngoing(true).build();
         if (Build.VERSION.SDK_INT >= 29) {
             startForeground(FOREGROUND_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         } else {
@@ -75,8 +71,7 @@ public class NotificationService extends Service {
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
-                c.setConnectTimeout(3000);
-                c.setReadTimeout(3000);
+                c.setConnectTimeout(3000); c.setReadTimeout(3000);
                 if (c.getResponseCode() != 200) return;
                 BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()));
                 StringBuilder sb = new StringBuilder();
@@ -106,16 +101,22 @@ public class NotificationService extends Service {
                     return;
                 }
 
+                SharedPreferences sp = getSharedPreferences("mrcp", MODE_PRIVATE);
+                String mySession = sp.getString("chat_session", "");
+                boolean inChat = sp.getBoolean("in_chat", false);
+
                 for (JSONObject m : messages) {
                     String id = m.optString("id", "");
                     if (id.isEmpty() || seenIds.contains(id)) continue;
                     seenIds.add(id);
 
+                    String msgSession = m.optString("session_id", "");
+                    if (!mySession.isEmpty() && msgSession.equals(mySession)) continue;
+                    if (inChat) continue;
+
                     String sender = m.optString("display_name", "کاربر");
                     String content = m.optString("content", "");
-                    if (!content.isEmpty()) {
-                        showChatNotification(sender, content);
-                    }
+                    if (!content.isEmpty()) showChatNotification(sender, content);
                 }
             } catch (Exception ignored) {}
         }).start();
