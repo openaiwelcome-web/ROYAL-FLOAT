@@ -14,36 +14,45 @@ import java.util.*;
 public class NotificationService extends Service {
 
     private static final String CHANNEL_ID = "mrcp_chat";
+    private static final String SILENT_CHANNEL = "mrcp_silent";
     private static final int FOREGROUND_ID = 500;
     private static final String API = "https://mr-royalshop.com/api.php?action=get_public_msgs";
 
     private Handler handler;
     private Runnable pollTask;
-
     private boolean firstPollDone = false;
     private Set<String> seenIds = new HashSet<>();
 
-    private void createChannel() {
+    private void createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = getSystemService(NotificationManager.class);
-            NotificationChannel ch = new NotificationChannel(
+
+            NotificationChannel chat = new NotificationChannel(
                 CHANNEL_ID, "Chat Messages", NotificationManager.IMPORTANCE_HIGH);
-            ch.enableVibration(true);
-            ch.setDescription("پیام‌های چت MrCP");
-            nm.createNotificationChannel(ch);
+            chat.enableVibration(true);
+            chat.setDescription("پیام‌های چت MrCP");
+            nm.createNotificationChannel(chat);
+
+            NotificationChannel silent = new NotificationChannel(
+                SILENT_CHANNEL, "Service", NotificationManager.IMPORTANCE_MIN);
+            silent.setShowBadge(false);
+            silent.setSound(null, null);
+            silent.enableVibration(false);
+            nm.createNotificationChannel(silent);
         }
     }
 
     @Override public void onCreate() {
         super.onCreate();
-        createChannel();
+        createChannels();
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(this, CHANNEL_ID)
+            ? new Notification.Builder(this, SILENT_CHANNEL)
             : new Notification.Builder(this);
         Notification n = b.setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("MrCP")
-            .setContentText("در حال گوش دادن به پیام‌ها...")
+            .setContentTitle("")
+            .setContentText("")
+            .setPriority(Notification.PRIORITY_MIN)
             .setOngoing(true)
             .build();
         if (Build.VERSION.SDK_INT >= 29) {
@@ -89,7 +98,6 @@ public class NotificationService extends Service {
                 }
 
                 if (!firstPollDone) {
-                    // اولین بار: فقط idهای موجود را ثبت کن، نوتیف نده
                     for (JSONObject m : messages) {
                         String id = m.optString("id", "");
                         if (!id.isEmpty()) seenIds.add(id);
@@ -98,7 +106,6 @@ public class NotificationService extends Service {
                     return;
                 }
 
-                // بارهای بعد: هر id جدید را نوتیف کن
                 for (JSONObject m : messages) {
                     String id = m.optString("id", "");
                     if (id.isEmpty() || seenIds.contains(id)) continue;
