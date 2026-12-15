@@ -43,7 +43,6 @@ public class NotificationService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         createChannels();
-
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, SILENT_CHANNEL)
             : new Notification.Builder(this);
@@ -78,7 +77,6 @@ public class NotificationService extends Service {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
                 r.close();
-
                 JSONObject root = new JSONObject(sb.toString());
                 if (!root.optBoolean("success")) return;
                 JSONArray arr = root.optJSONArray("data");
@@ -91,7 +89,6 @@ public class NotificationService extends Service {
                     if (m.optInt("is_deleted", 0) == 1) continue;
                     messages.add(m);
                 }
-
                 if (!firstPollDone) {
                     for (JSONObject m : messages) {
                         String id = m.optString("id", "");
@@ -100,7 +97,6 @@ public class NotificationService extends Service {
                     firstPollDone = true;
                     return;
                 }
-
                 SharedPreferences sp = getSharedPreferences("mrcp", MODE_PRIVATE);
                 String mySession = sp.getString("chat_session", "");
                 boolean inChat = sp.getBoolean("in_chat", false);
@@ -109,11 +105,9 @@ public class NotificationService extends Service {
                     String id = m.optString("id", "");
                     if (id.isEmpty() || seenIds.contains(id)) continue;
                     seenIds.add(id);
-
                     String msgSession = m.optString("session_id", "");
                     if (!mySession.isEmpty() && msgSession.equals(mySession)) continue;
                     if (inChat) continue;
-
                     String sender = m.optString("display_name", "کاربر");
                     String content = m.optString("content", "");
                     if (!content.isEmpty()) showChatNotification(sender, content);
@@ -144,9 +138,6 @@ public class NotificationService extends Service {
         nm.notify((int) System.currentTimeMillis(), n);
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        return START_STICKY;
-    }
-
+    @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
     @Override public IBinder onBind(Intent intent) { return null; }
 }

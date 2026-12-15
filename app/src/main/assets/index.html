@@ -170,6 +170,7 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
     <div class="modal-label">DISPLAY NAME</div>
     <input type="text" class="modal-input" id="profileNameInput" maxlength="20" placeholder="Enter name...">
     <div class="modal-error" id="profileError"></div>
+<div style="width:100%;display:flex;align-items:center;justify-content:space-between;margin:8px 0 16px"><span style="font-family:'Press Start 2P',monospace;font-size:11px;color:#333">اثر انگشت برای ورود</span><input type="checkbox" id="profileFingerprintToggle" style="width:22px;height:22px"></div>
     <button class="modal-btn" id="saveProfileBtn">SAVE NAME</button>
     <div class="modal-label" style="margin-top:25px">ACCOUNT CODE</div>
     <div style="display:flex;width:100%;gap:5px">
@@ -416,6 +417,7 @@ const profileNameInput = document.getElementById("profileNameInput");
 const profileError = document.getElementById("profileError");
 const saveProfileBtn = document.getElementById("saveProfileBtn");
 const profileCodeInput = document.getElementById("profileCodeInput");
+const profileFingerprintToggle = document.getElementById("profileFingerprintToggle");
 const btnCopyProfileCode = document.getElementById("btnCopyProfileCode");
 const myRankBar = document.getElementById('myRankBar');
 const myRankNum = document.getElementById('myRankNum');
@@ -805,6 +807,7 @@ function endMultiplayerGame() {
 openProfileBtn.addEventListener("click", () => {
   profileNameInput.value = currentPlayer ? currentPlayer.display_name : "";
   profileCodeInput.value = currentPlayer ? currentPlayer.code : "";
+  if (window.DinoBridge && DinoBridge.isFingerprintEnabled) { profileFingerprintToggle.checked = DinoBridge.isFingerprintEnabled(); }
   profileError.textContent = "";
   profileModal.style.display = "flex";
 });
@@ -1291,3 +1294,14 @@ setInterval(() => {
 </script>
 </body>
 </html>
+<script>
+(function(){
+  var toggle = document.getElementById('profileFingerprintToggle');
+  if (!toggle) return;
+  toggle.addEventListener('change', function(){
+    if (window.DinoBridge && DinoBridge.setFingerprintEnabled) {
+      DinoBridge.setFingerprintEnabled(toggle.checked);
+    }
+  });
+})();
+</script>
