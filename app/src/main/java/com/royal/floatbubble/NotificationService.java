@@ -77,6 +77,7 @@ public class NotificationService extends Service {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
                 r.close();
+
                 JSONObject root = new JSONObject(sb.toString());
                 if (!root.optBoolean("success")) return;
                 JSONArray arr = root.optJSONArray("data");
@@ -89,6 +90,7 @@ public class NotificationService extends Service {
                     if (m.optInt("is_deleted", 0) == 1) continue;
                     messages.add(m);
                 }
+
                 if (!firstPollDone) {
                     for (JSONObject m : messages) {
                         String id = m.optString("id", "");
@@ -97,6 +99,7 @@ public class NotificationService extends Service {
                     firstPollDone = true;
                     return;
                 }
+
                 SharedPreferences sp = getSharedPreferences("mrcp", MODE_PRIVATE);
                 String mySession = sp.getString("chat_session", "");
                 boolean inChat = sp.getBoolean("in_chat", false);

@@ -1,37 +1,42 @@
 package com.royal.floatbubble;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.graphics.Color;
-import android.view.Gravity;
 import android.Manifest;
 
-public class MainActivity extends Activity {
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
+
+public class MainActivity extends FragmentActivity {
     private WebView webView;
-    private static final int REQ_NOTIF = 100;
     private LinearLayout lockOverlay;
+    private static final int REQ_NOTIF = 100;
     private static final String PREFS = "mrcp";
     private static final String KEY_FINGERPRINT = "fp_enabled";
     private static final String KEY_IN_CHAT = "in_chat";
     private static final String KEY_IN_PROFILE = "in_profile";
 
+    private SharedPreferences sp() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
+    private boolean isFingerprintEnabled() { return sp().getBoolean(KEY_FINGERPRINT, false); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
 
-        // مجوز نوتیف
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED) {
@@ -40,7 +45,6 @@ public class MainActivity extends Activity {
             startNotifService();
         }
 
-        // ریشه
         FrameLayout root = new FrameLayout(this);
 
         webView = new WebView(this);
@@ -60,37 +64,34 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
 
-        // لایه قفل اثر انگشت
+        // لایه قفل
         lockOverlay = new LinearLayout(this);
         lockOverlay.setOrientation(LinearLayout.VERTICAL);
         lockOverlay.setGravity(Gravity.CENTER);
         lockOverlay.setBackgroundColor(Color.parseColor("#0F172A"));
-        lockOverlay.setVisibility(LinearLayout.GONE);
         lockOverlay.setClickable(true);
 
-        TextView lockTitle = new TextView(this);
-        lockTitle.setText("قفل اثر انگشت");
-        lockTitle.setTextColor(Color.WHITE);
-        lockTitle.setTextSize(22);
-        lockOverlay.addView(lockTitle);
+        TextView title = new TextView(this);
+        title.setText("Dino قفل است");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(24);
+        lockOverlay.addView(title);
 
-        Button unlockBtn = new Button(this);
-        unlockBtn.setText("لمس برای تأیید اثر انگشت");
-        unlockBtn.setOnClickListener(v -> tryFingerprint());
-        lockOverlay.addView(unlockBtn);
+        Button unlock = new Button(this);
+        unlock.setText("لمس برای تأیید اثر انگشت");
+        unlock.setOnClickListener(v -> tryFingerprint());
+        lockOverlay.addView(unlock);
 
         root.addView(lockOverlay);
-
         setContentView(root);
 
-        // اگر قفل روشن است، قبل از ورود نمایش بده
         if (isFingerprintEnabled()) {
-            showLock();
+            lockOverlay.setVisibility(LinearLayout.VISIBLE);
+            tryFingerprint();
+        } else {
+            lockOverlay.setVisibility(LinearLayout.GONE);
         }
     }
-
-    private SharedPreferences sp() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
-    private boolean isFingerprintEnabled() { return sp().getBoolean(KEY_FINGERPRINT, false); }
 
     private void startNotifService() {
         Intent svc = new Intent(this, NotificationService.class);
@@ -104,21 +105,13 @@ public class MainActivity extends Activity {
             "  if (sid) DinoBridge.setSession(sid);" +
             "  var chat = document.getElementById('chatScreen');" +
             "  if (chat) {" +
-            "    function reportChat(){" +
-            "      var visible = window.getComputedStyle(chat).display !== 'none';" +
-            "      DinoBridge.setInChat(visible);" +
-            "    }" +
-            "    reportChat();" +
-            "    new MutationObserver(reportChat).observe(chat, {attributes:true, attributeFilter:['style','class']});" +
+            "    function rc(){ var v = window.getComputedStyle(chat).display !== 'none'; DinoBridge.setInChat(v); }" +
+            "    rc(); new MutationObserver(rc).observe(chat, {attributes:true, attributeFilter:['style','class']});" +
             "  }" +
             "  var prof = document.getElementById('profileModal');" +
             "  if (prof) {" +
-            "    function reportProf(){" +
-            "      var visible = window.getComputedStyle(prof).display !== 'none';" +
-            "      DinoBridge.setInProfile(visible);" +
-            "    }" +
-            "    reportProf();" +
-            "    new MutationObserver(reportProf).observe(prof, {attributes:true, attributeFilter:['style','class']});" +
+            "    function rp(){ var v = window.getComputedStyle(prof).display !== 'none'; DinoBridge.setInProfile(v); }" +
+            "    rp(); new MutationObserver(rp).observe(prof, {attributes:true, attributeFilter:['style','class']});" +
             "  }" +
             "})();";
         webView.evaluateJavascript(js, null);
@@ -128,18 +121,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setSession(String sid) {
             sp().edit().putString("chat_session", sid).apply();
         }
-        @JavascriptInterface public void setInChat(boolean inChat) {
-            sp().edit().putBoolean(KEY_IN_CHAT, inChat).apply();
+        @JavascriptInterface public void setInChat(boolean v) {
+            sp().edit().putBoolean(KEY_IN_CHAT, v).apply();
         }
-        @JavascriptInterface public void setInProfile(boolean inProfile) {
-            sp().edit().putBoolean(KEY_IN_PROFILE, inProfile).apply();
+        @JavascriptInterface public void setInProfile(boolean v) {
+            sp().edit().putBoolean(KEY_IN_PROFILE, v).apply();
             runOnUiThread(() -> {
-                if (inProfile) {
-                    // فعال کردن FLAG_SECURE فقط در پروفایل
-                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                } else {
-                    getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                }
+                if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
             });
         }
         @JavascriptInterface public void setFingerprintEnabled(boolean enabled) {
@@ -150,41 +139,21 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void showLock() {
-        lockOverlay.setVisibility(LinearLayout.VISIBLE);
-        tryFingerprint();
-    }
-
-    private void hideLock() {
-        lockOverlay.setVisibility(LinearLayout.GONE);
-    }
-
     private void tryFingerprint() {
-        // برای سادگی، از BiometricPrompt استفاده می‌کنیم اگر API >= 28
-        if (Build.VERSION.SDK_INT >= 28) {
-            androidx.biometric.BiometricPrompt.AuthenticationCallback callback =
-                new androidx.biometric.BiometricPrompt.AuthenticationCallback() {
-                    @Override public void onAuthenticationSucceeded(androidx.biometric.BiometricPrompt.AuthenticationResult result) {
-                        runOnUiThread(() -> hideLock());
-                    }
-                    @Override public void onAuthenticationError(int errorCode, CharSequence errString) {
-                        runOnUiThread(() -> { /* بماند روی قفل */ });
-                    }
-                };
-            androidx.biometric.BiometricPrompt prompt =
-                new androidx.biometric.BiometricPrompt(this,
-                    androidx.core.content.ContextCompat.getMainExecutor(this), callback);
-            androidx.biometric.BiometricPrompt.PromptInfo info =
-                new androidx.biometric.BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("تأیید اثر انگشت")
-                    .setSubtitle("برای ورود به Dino اثر انگشت را لمس کنید")
-                    .setNegativeButtonText("انصراف")
-                    .build();
-            prompt.authenticate(info);
-        } else {
-            // بدون BiometricPrompt، فعلاً اجازه ورود بده
-            hideLock();
-        }
+        BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                runOnUiThread(() -> lockOverlay.setVisibility(LinearLayout.GONE));
+            }
+            @Override public void onAuthenticationError(int errorCode, CharSequence errString) {}
+        };
+        BiometricPrompt prompt = new BiometricPrompt(this,
+            ContextCompat.getMainExecutor(this), callback);
+        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle("تأیید اثر انگشت")
+            .setSubtitle("برای ورود به Dino اثر انگشت را لمس کنید")
+            .setNegativeButtonText("انصراف")
+            .build();
+        prompt.authenticate(info);
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
