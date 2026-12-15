@@ -12,14 +12,16 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install system dependencies
+      - name: Install dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -33,18 +35,25 @@ jobs:
         run: |
           pip3 install --user buildozer==1.5.0 cython==0.29.33
 
+      - name: Accept Android SDK licenses
+        run: |
+          mkdir -p "$HOME/.buildozer/android/platform"
+          yes | "$HOME/.local/bin/buildozer" android debug --help || true
+
       - name: Build ONLY Diom
         working-directory: Diom
+        env:
+          ANDROID_SDK_ACCEPT_LICENSE: "1"
         run: |
           export PATH="$HOME/.local/bin:$PATH"
-          buildozer android debug
+          yes | buildozer android debug
 
       - name: Verify APK
         run: |
-          find Diom/bin -name '*.apk' -type f
-          test -n "$(find Diom/bin -name '*.apk' -type f)"
+          find Diom/bin -type f -name '*.apk'
+          test -n "$(find Diom/bin -type f -name '*.apk')"
 
-      - name: Upload Diom
+      - name: Upload Diom APK
         uses: actions/upload-artifact@v4
         with:
           name: DIOM-ANDROID-APK
