@@ -10,7 +10,6 @@ import java.util.*;
 
 public class GameActivity extends Activity {
     private GameView gameView;
-    private int bestScore = 0;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -30,10 +29,9 @@ public class GameActivity extends Activity {
         private List<RectF> cactuses = new ArrayList<>();
         private Random rnd = new Random();
         private float lastSpawn = 0;
-        private float screenW, screenH;
-        private float groundY;
+        private float screenW, screenH, groundY, dinoSize;
         private boolean gameOver = false;
-        private float dinoSize;
+        private int bestScore = 0;
 
         public GameView(Context c) {
             super(c);
@@ -100,8 +98,7 @@ public class GameActivity extends Activity {
             if (lastSpawn <= 0) {
                 lastSpawn = 1.5f + rnd.nextFloat() * 2f;
                 float h = dinoSize * (0.8f + rnd.nextFloat() * 1.2f);
-                RectF c = new RectF(screenW + 50, groundY - h, screenW + 50 + h * 0.5f, groundY);
-                cactuses.add(c);
+                cactuses.add(new RectF(screenW + 50, groundY - h, screenW + 50 + h * 0.5f, groundY));
             }
             RectF dino = new RectF(screenW * 0.08f, groundY - dinoSize + dinoY,
                     screenW * 0.08f + dinoSize, groundY + dinoY);
@@ -121,28 +118,19 @@ public class GameActivity extends Activity {
             cv.drawColor(Color.WHITE);
             p.setColor(Color.BLACK);
             cv.drawRect(0, groundY, screenW, groundY + 4, p);
-            // ground dots
             p.setColor(Color.parseColor("#404040"));
-            for (float x = -distance % 200; x < screenW; x += 200) {
+            for (float x = -distance % 200; x < screenW; x += 200)
                 cv.drawRect(x, groundY + 20, x + 20, groundY + 24, p);
-            }
-            // dino
             p.setColor(Color.BLACK);
             cv.drawRect(screenW * 0.08f, groundY - dinoSize + dinoY,
                     screenW * 0.08f + dinoSize, groundY + dinoY, p);
-            // eye
             p.setColor(Color.WHITE);
             cv.drawRect(screenW * 0.08f + dinoSize * 0.7f, groundY - dinoSize * 0.75f + dinoY,
                     screenW * 0.08f + dinoSize * 0.85f, groundY - dinoSize * 0.65f + dinoY, p);
-            // cactuses
             p.setColor(Color.parseColor("#2a282f"));
             for (RectF c : cactuses) cv.drawRect(c, p);
-            // lives
             p.setColor(Color.RED);
-            for (int i = 0; i < lives; i++) {
-                cv.drawCircle(30 + i * 40, 40, 12, p);
-            }
-            // score
+            for (int i = 0; i < lives; i++) cv.drawCircle(30 + i * 40, 40, 12, p);
             p.setColor(Color.BLACK);
             p.setTextSize(40);
             cv.drawText(String.format("%06d", (int) distance), screenW / 2 - 80, 60, p);

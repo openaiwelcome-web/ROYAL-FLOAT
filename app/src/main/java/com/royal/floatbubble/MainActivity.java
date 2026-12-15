@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.*;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
@@ -89,10 +90,7 @@ public class MainActivity extends Activity {
         });
         layout.addView(ok);
 
-        new android.app.AlertDialog.Builder(this)
-            .setView(layout)
-            .setCancelable(false)
-            .show();
+        new android.app.AlertDialog.Builder(this).setView(layout).setCancelable(false).show();
     }
 
     private void showLoginDialog() {
@@ -120,10 +118,7 @@ public class MainActivity extends Activity {
         ok.setText("ورود");
         ok.setOnClickListener(v -> {
             String code = input.getText().toString().trim();
-            if (code.length() != 14) {
-                error.setText("کد باید ۱۴ کاراکتر باشد");
-                return;
-            }
+            if (code.length() != 14) { error.setText("کد باید ۱۴ کاراکتر باشد"); return; }
             JSONObject body = new JSONObject();
             try { body.put("code", code); } catch (Exception ignored) {}
             Api.post("dino_login", body, json -> runOnUiThread(() -> {
@@ -138,9 +133,6 @@ public class MainActivity extends Activity {
         });
         layout.addView(ok);
 
-        new android.app.AlertDialog.Builder(this)
-            .setView(layout)
-            .setCancelable(true)
-            .show();
+        new android.app.AlertDialog.Builder(this).setView(layout).setCancelable(true).show();
     }
 }

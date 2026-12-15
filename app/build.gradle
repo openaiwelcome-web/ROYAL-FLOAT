@@ -1,11 +1,8 @@
-plugins {
-    id 'com.android.application'
-}
+plugins { id 'com.android.application' }
 
 android {
     namespace 'com.royal.floatbubble'
     compileSdk 34
-
     defaultConfig {
         applicationId "com.royal.floatbubble"
         minSdk 23
@@ -13,13 +10,6 @@ android {
         versionCode 1
         versionName "1.0"
     }
-
-    buildTypes {
-        release {
-            minifyEnabled false
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8

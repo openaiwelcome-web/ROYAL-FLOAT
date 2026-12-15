@@ -8,9 +8,7 @@ import java.net.URL;
 public class Api {
     public static final String BASE = "https://mr-royalshop.com/api.php";
 
-    public interface Callback {
-        void onResult(JSONObject json);
-    }
+    public interface Callback { void onResult(JSONObject json); }
 
     public static void get(String action, Callback cb) {
         new Thread(() -> {

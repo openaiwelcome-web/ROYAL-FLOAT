@@ -124,9 +124,7 @@ public class ChatActivity extends Activity {
             body.put("user_id", JSONObject.NULL);
         } catch (Exception ignored) {}
         Api.post("send_public_msg", body, json -> runOnUiThread(() -> {
-            if (json != null && json.optBoolean("success")) {
-                loadMessages();
-            }
+            if (json != null && json.optBoolean("success")) loadMessages();
         }));
     }
 

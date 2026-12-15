@@ -27,7 +27,5 @@ public class WalletActivity extends Activity {
         root.addView(count);
 
         setContentView(root);
-
-        Api.get("dino_login_info?code=" + Prefs.getCode(this), null);
     }
 }
