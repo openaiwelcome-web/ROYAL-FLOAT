@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dinosaur Game</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent !important;
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    outline: none !important;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+::selection {
+    background: transparent;
+}
+
+:root {
+    --dino-size: 100px;
+    --ground-top: 60vh;
+    --ground-height: 100px;
+}
+
+/* MENU */
+#mainMenu {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    background: #000;
+    z-index: 20;
+}
+
+.menu-title {
+    color: #d5d7d0;
+    font-family: monospace;
+    font-size: clamp(30px, 7vw, 55px);
+    font-weight: bold;
+    letter-spacing: 7px;
+    margin-bottom: 35px;
+    text-shadow: 0 0 15px rgba(255,255,255,0.2);
+}
+
+#startButton, #leaderboardButton {
+    display: none !important;
+}
+
+/* DINOSAUR */
+.dinosaur {
+    width: var(--dino-size);
+    height: var(--dino-size);
+    position: fixed;
+    left: 8%;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    pointer-events: none;
+}
+
+.leg-1, .leg-2 {
+    animation-duration: 0.3s;
+    animation-iteration-count: infinite;
+    animation-timing-function: steps(1);
+}
+
+.leg-1 { animation-name: blinkLeg1; }
+.leg-2 { animation-name: blinkLeg2; }
+
+@keyframes blinkLeg1 {
+    0%, 49.9% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+@keyframes blinkLeg2 {
+    0%, 49.9% { opacity: 0; }
+    50%, 100% { opacity: 1; }
+}
+
+.dinosaur.jumping .leg-1,
+.dinosaur.jumping .leg-2 {
+    opacity: 0 !important;
+    animation: none !important;
+}
+
+/* GROUND */
+.ground-container {
+    position: fixed;
+    left: 0;
+    width: 100vw;
+    height: var(--ground-height);
+    top: var(--ground-top);
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.ground-track {
+    display: flex;
+    width: 200vw;
+    height: 100%;
+    will-change: transform;
+}
+
+.ground-piece {
+    flex: 0 0 100vw;
+    width: 100vw;
+    height: 100%;
+    display: block;
+}
+
+/* CACTUSES */
+.cactus-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.cactus {
+    position: absolute;
+    fill: #bdbdbd;
+}
+
+/* DISTANCE */
+#distanceCounter {
+    position: fixed;
+    top: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #d5d7d0;
+    font-family: monospace;
+    font-size: clamp(20px, 3vw, 32px);
+    font-weight: bold;
+    letter-spacing: 3px;
+    z-index: 5;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* SPEED */
+#speedCounter {
+    position: fixed;
+    top: 65px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #777;
+    font-family: monospace;
+    font-size: 13px;
+    z-index: 5;
+    pointer-events: none;
+}
+
+/* LIVES */
+#livesContainer {
+    position: fixed;
+    top: 105px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 6;
+    pointer-events: none;
+}
+
+.life {
+    width: clamp(38px, 5.5vw, 65px);
+    height: clamp(38px, 5.5vw, 65px);
+    object-fit: contain;
+}
+
+/* GAME OVER */
+#gameOver {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    background: rgba(0, 0, 0, 0.75);
+    color: white;
+    font-family: monospace;
+    z-index: 10;
+}
+
+#gameOver h1 {
+    font-size: clamp(30px, 6vw, 65px);
+    margin-bottom: 20px;
+}
+
+#gameOver p {
+    font-size: clamp(14px, 2vw, 22px);
+}
+
+/* 404 ERROR MESSAGE */
+#errorMessage {
+    position: fixed;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 95%;
+    text-align: center;
+    color: #d5d7d0;
+    font-family: monospace;
+    z-index: 30;
+    pointer-events: none;
+    padding: 10px;
+}
+
+#errorMessage h1 {
+    font-size: clamp(15px, 3vw, 22px);
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+#errorMessage p {
+    font-size: clamp(10px, 2vw, 13px);
+    color: #888;
+    margin-top: 5px;
+    line-height: 1.5;
+}
+
+/* FREEZE */
+body.game-stopped *,
+body.game-stopped *::before,
+body.game-stopped *::after {
+    animation-play-state: paused !important;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MAIN MENU -->
+<div id="mainMenu">
+    <div class="menu-title">DINO GAME</div>
+</div>
+
+<!-- DISTANCE -->
+<div id="distanceCounter">000000 m</div>
+<div id="speedCounter">SPEED: 1.0x</div>
+<div id="livesContainer"></div>
+
+<!-- DINOSAUR -->
+<svg class="dinosaur" id="dinosaur" viewBox="0 0 1536 1536" xmlns="http://www.w3.org/2000/svg">
+
+<defs>
+    <mask id="legMask">
+        <rect width="1536" height="1536" fill="white"/>
+        <rect class="leg-1" x="466" y="1156" width="238" height="215" fill="black"/>
+        <rect class="leg-2" x="706" y="1158" width="249" height="224" fill="black"/>
+    </mask>
+</defs>
+
+<path fill="white" mask="url(#legMask)" d="
+M 1226 237
+L 830 237 L 827 234 L 821 237
+L 821 285 L 814 289 L 771 290
+L 771 624 L 766 629 L 724 629
+L 721 632 L 721 677 L 716 682
+L 646 682 L 643 688 L 641 735
+L 571 735 L 568 738 L 568 782
+L 565 786 L 522 787 L 518 790
+L 518 835 L 514 840 L 423 840
+L 419 836 L 419 791 L 415 787
+L 374 788 L 369 783 L 369 741
+L 363 735 L 321 735 L 316 730
+L 316 632 L 313 629 L 271 629
+L 264 635 L 264 941 L 271 948
+L 315 950 L 314 994 L 321 1001
+L 365 1003 L 364 1047 L 368 1051
+L 410 1051 L 417 1055 L 417 1103
+L 462 1105 L 465 1109 L 465 1151
+L 469 1157 L 514 1157 L 517 1160
+L 518 1365 L 524 1368 L 616 1368
+L 619 1365 L 619 1334 L 622 1331
+L 619 1314 L 574 1313 L 569 1308
+L 569 1267 L 574 1262 L 616 1262
+L 619 1259 L 619 1217 L 622 1211
+L 667 1209 L 672 1204 L 672 1162
+L 676 1157 L 717 1157 L 721 1162
+L 721 1206 L 730 1210 L 766 1209
+L 771 1214 L 771 1365 L 774 1368
+L 869 1368 L 873 1364 L 873 1314
+L 827 1313 L 823 1309 L 823 1108
+L 827 1104 L 869 1104 L 873 1100
+L 875 1053 L 923 1050 L 923 983
+L 930 973 L 967 975 L 973 972
+L 973 794 L 978 789 L 1019 789
+L 1021 836 L 1025 842 L 1073 842
+L 1076 836 L 1076 741 L 1073 735
+L 978 735 L 973 730 L 973 635
+L 977 631 L 1172 631 L 1176 627
+L 1176 579 L 1173 576 L 1028 576
+L 1023 572 L 1023 532 L 1027 528
+L 1272 528 L 1279 521 L 1279 296
+L 1275 289 L 1233 289 L 1226 285
+Z
+"/>
+
+<rect x="874" y="316" width="47" height="51" fill="black" rx="4"/>
+
+</svg>
+
+<!-- GROUND -->
+<div class="ground-container">
+<div class="ground-track" id="groundTrack">
+
+<svg class="ground-piece" viewBox="0 0 1536 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+<line x1="0" y1="212.5" x2="1536" y2="212.5" stroke="#c5c8c4" stroke-width="5" opacity="0.35"/>
+<line x1="0" y1="212.5" x2="1536" y2="212.5" stroke="#bfc2bf" stroke-width="2.5"/>
+<g fill="#d5d7d0">
+<rect x="717" y="226" width="22" height="5" rx="1.5"/>
+<rect x="1141" y="226" width="22" height="5" rx="1.5"/>
+<rect x="293" y="232" width="17" height="4" rx="1.5"/>
+<circle cx="556.5" cy="234" r="2.1"/>
+<rect x="576" y="232" width="11" height="4" rx="1.5"/>
+<rect x="652" y="232" width="16" height="4" rx="1.5"/>
+<rect x="967" y="232" width="11" height="4" rx="1.5"/>
+<circle cx="1192.5" cy="234" r="2.1"/>
+<rect x="1293" y="232" width="17" height="4" rx="1.5"/>
+<circle cx="263.5" cy="239.5" r="2.2"/>
+<rect x="391" y="237" width="16" height="5" rx="1.5"/>
+<rect x="1451" y="237" width="11" height="5" rx="1.5"/>
+<rect x="114" y="243" width="11" height="4" rx="1.5"/>
+<circle cx="703.5" cy="244.5" r="2.2"/>
+<rect x="440" y="248" width="11" height="5" rx="1.5"/>
+<circle cx="790.5" cy="250.5" r="2.2"/>
+<circle cx="855.5" cy="250.5" r="2.2"/>
+<rect x="1043" y="248" width="17" height="5" rx="1.5"/>
+<rect x="1484" y="248" width="21" height="5" rx="1.5"/>
+</g>
+</svg>
+
+<svg class="ground-piece" viewBox="0 0 1536 420" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+<line x1="0" y1="212.5" x2="1536" y2="212.5" stroke="#c5c8c4" stroke-width="5" opacity="0.35"/>
+<line x1="0" y1="212.5" x2="1536" y2="212.5" stroke="#bfc2bf" stroke-width="2.5"/>
+<g fill="#d5d7d0">
+<rect x="717" y="226" width="22" height="5" rx="1.5"/>
+<rect x="1141" y="226" width="22" height="5" rx="1.5"/>
+<rect x="293" y="232" width="17" height="4" rx="1.5"/>
+<circle cx="556.5" cy="234" r="2.1"/>
+<rect x="576" y="232" width="11" height="4" rx="1.5"/>
+<rect x="652" y="232" width="16" height="4" rx="1.5"/>
+<rect x="967" y="232" width="11" height="4" rx="1.5"/>
+<circle cx="1192.5" cy="234" r="2.1"/>
+<rect x="1293" y="232" width="17" height="4" rx="1.5"/>
+<circle cx="263.5" cy="239.5" r="2.2"/>
+<rect x="391" y="237" width="16" height="5" rx="1.5"/>
+<rect x="1451" y="237" width="11" height="5" rx="1.5"/>
+<rect x="114" y="243" width="11" height="4" rx="1.5"/>
+<circle cx="703.5" cy="244.5" r="2.2"/>
+<rect x="440" y="248" width="11" height="5" rx="1.5"/>
+<circle cx="790.5" cy="250.5" r="2.2"/>
+<circle cx="855.5" cy="250.5" r="2.2"/>
+<rect x="1043" y="248" width="17" height="5" rx="1.5"/>
+<rect x="1484" y="248" width="21" height="5" rx="1.5"/>
+</g>
+</svg>
+
+</div>
+</div>
+
+<!-- CACTUSES -->
+<div class="cactus-layer" id="cactusLayer"></div>
+
+<!-- GAME OVER -->
+<div id="gameOver">
+    <h1>GAME OVER</h1>
+    <p>CLICK OR TAP TO RESTART</p>
+</div>
+
+<!-- 404 ERROR MESSAGE -->
+<div id="errorMessage">
+    <h1>404 - PAGE NOT FOUND</h1>
+    <p>The page you're looking for doesn't exist or the URL may be incorrect.</p>
+    <p>Please check the address and enter a valid URL to continue.</p>
+</div>
+
+<script>
+
+/* ELEMENTS */
+const dinosaur = document.getElementById("dinosaur");
+const gameOverScreen = document.getElementById("gameOver");
+const groundTrack = document.getElementById("groundTrack");
+const cactusLayer = document.getElementById("cactusLayer");
+const distanceCounter = document.getElementById("distanceCounter");
+const speedCounter = document.getElementById("speedCounter");
+const livesContainer = document.getElementById("livesContainer");
+const mainMenu = document.getElementById("mainMenu");
+
+/* LIFE IMAGES */
+const fullLifeImage = "https://mr-royalshop.com/file_00000000c97481f4bef8783fbbf74813.png";
+const lostLifeImage = "https://mr-royalshop.com/file_00000000603c81f4b4b9d8f8ae94a391.png";
+
+/* GAME VARIABLES */
+let gameRunning = false;
+let jumpHeight = 0;
+let jumpVelocity = 0;
+let lastTime = 0;
+let worldOffset = 0;
+let distance = 0;
+let gameSpeed = 1;
+let lives = 5;
+
+const gravity = 1900;
+const jumpPower = 550;
+const baseSpeed = 320;
+const maxSpeed = 3.5;
+
+let cactuses = [];
+let lastCactusX = 0;
+
+/* SIZE */
+function getDinoSize() {
+    return Math.min(window.innerWidth * 0.15, window.innerHeight * 0.15);
+}
+
+/* GROUND POSITION */
+function getGroundY() {
+    return window.innerHeight * 0.5 + getDinoSize() * 0.390625;
+}
+
+/* RESPONSIVE LAYOUT */
+function updateLayout() {
+    const width = window.innerWidth;
+    const size = getDinoSize();
+    const groundY = getGroundY();
+    const scale = width / 1536;
+    const groundHeight = 420 * scale;
+    const groundTop = groundY - 212.5 * scale;
+
+    document.documentElement.style.setProperty("--dino-size", size + "px");
+    document.documentElement.style.setProperty("--ground-height", groundHeight + "px");
+    document.documentElement.style.setProperty("--ground-top", groundTop + "px");
+}
+
+/* UPDATE LIVES */
+function updateLives() {
+    livesContainer.innerHTML = "";
+
+    for (let i = 0; i < 5; i++) {
+        const img = document.createElement("img");
+        img.className = "life";
+        img.src = i < lives ? fullLifeImage : lostLifeImage;
+        img.alt = "";
+        livesContainer.appendChild(img);
+    }
+}
+
+/* CREATE CACTUS */
+function createCactus() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 60 110");
+    svg.setAttribute("class", "cactus");
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+
+    path.setAttribute("d", `
+        M 4 39
+        L 6 37
+        L 12 37
+        L 14 39
+        L 14 68
+        L 21 68
+        L 21 14
+        L 23 11
+        L 34 11
+        L 37 13
+        L 37 68
+        L 43 68
+        L 43 36
+        L 46 33
+        L 53 33
+        L 55 35
+        L 55 68
+        L 54 71
+        L 48 77
+        L 37 77
+        L 37 102
+        L 21 102
+        L 21 80
+        L 11 80
+        L 4 73
+        Z
+    `);
+
+    svg.appendChild(path);
+    return svg;
+}
+
+/* ADD CACTUS */
+function addCactus(position) {
+    const scale = window.innerWidth / 1536;
+    const cactus = createCactus();
+
+    const sizeFactor = 0.65 + Math.random() * 0.8;
+    const width = 55 * scale * sizeFactor;
+    const height = 102 * scale * sizeFactor;
+
+    cactus.style.width = width + "px";
+    cactus.style.height = height + "px";
+
+    cactusLayer.appendChild(cactus);
+
+    cactuses.push({
+        element: cactus,
+        x: position,
+        size: sizeFactor,
+        width: width,
+        height: height,
+        hit: false
+    });
+
+    return width;
+}
+
+/* GENERATE CACTUSES */
+function generateCactuses() {
+    cactusLayer.innerHTML = "";
+    cactuses = [];
+
+    const screenWidth = window.innerWidth;
+    const scale = screenWidth / 1536;
+
+    let position = screenWidth * 1.3;
+
+    for (let i = 0; i < 12; i++) {
+        const width = addCactus(position);
+        const gap = (750 + Math.random() * 850) * scale;
+
+        position += width + gap;
+    }
+
+    lastCactusX = position;
+}
+
+/* INFINITE CACTUS GENERATION */
+function spawnNewCactuses() {
+    const screenWidth = window.innerWidth;
+    const scale = screenWidth / 1536;
+
+    while (lastCactusX - worldOffset < screenWidth * 2) {
+        const width = addCactus(lastCactusX);
+        const gap = (750 + Math.random() * 850) * scale;
+
+        lastCactusX += width + gap;
+    }
+
+    cactuses = cactuses.filter(cactus => {
+        const screenX = cactus.x - worldOffset;
+
+        if (screenX + cactus.width < -50) {
+            cactus.element.remove();
+            return false;
+        }
+
+        return true;
+    });
+}
+
+/* UPDATE CACTUS POSITIONS */
+function updateCactuses() {
+    const groundY = getGroundY();
+
+    for (const cactus of cactuses) {
+        const x = cactus.x - worldOffset;
+
+        cactus.element.style.left = x + "px";
+        cactus.element.style.top = (groundY - cactus.height) + "px";
+    }
+}
+
+/* JUMP */
+function jump() {
+    if (!gameRunning) {
+        if (gameOverScreen.style.display === "flex") {
+            restartGame();
+        }
+        return;
+    }
+
+    if (jumpHeight === 0 && jumpVelocity === 0) {
+        jumpVelocity = jumpPower;
+        dinosaur.classList.add("jumping");
+    }
+}
+
+/* INPUT */
+document.addEventListener("pointerdown", function(e) {
+    if (mainMenu.style.display !== "none") {
+        return;
+    }
+
+    e.preventDefault();
+    jump();
+
+}, { passive: false });
+
+/* COLLISION */
+function checkCollision() {
+    const size = getDinoSize();
+    const scale = window.innerWidth / 1536;
+
+    const dinoLeft = window.innerWidth * 0.08 + size * 0.18;
+    const dinoRight = window.innerWidth * 0.08 + size * 0.82;
+
+    const dinoBottom = getGroundY() - jumpHeight;
+    const dinoTop = dinoBottom - size * 0.7363;
+
+    for (const cactus of cactuses) {
+        if (cactus.hit) continue;
+
+        const cactusX = cactus.x - worldOffset;
+
+        const cactusLeft = cactusX + 4 * scale * cactus.size;
+        const cactusRight = cactusX + 55 * scale * cactus.size;
+
+        const cactusTop = getGroundY() - cactus.height;
+        const cactusBottom = getGroundY();
+
+        if (
+            dinoRight > cactusLeft &&
+            dinoLeft < cactusRight &&
+            dinoBottom > cactusTop &&
+            dinoTop < cactusBottom
+        ) {
+            return cactus;
+        }
+    }
+
+    return null;
+}
+
+/* LOSE LIFE */
+function loseLife(cactus) {
+    if (!gameRunning || cactus.hit) return;
+
+    cactus.hit = true;
+    lives--;
+
+    updateLives();
+
+    if ("vibrate" in navigator) {
+        navigator.vibrate([200, 100, 200]);
+    }
+
+    if (lives <= 0) {
+        endGame();
+    }
+}
+
+/* UPDATE DISTANCE */
+function updateDistance(deltaTime) {
+    distance += deltaTime * 10 * gameSpeed;
+
+    distanceCounter.textContent =
+        Math.floor(distance).toString().padStart(6, "0") + " m";
+
+    speedCounter.textContent =
+        "SPEED: " + gameSpeed.toFixed(1) + "x";
+}
+
+/* GAME OVER */
+function endGame() {
+    if (!gameRunning) return;
+
+    gameRunning = false;
+
+    if ("vibrate" in navigator) {
+        navigator.vibrate([300, 100, 300, 100, 500]);
+    }
+
+    document.body.classList.add("game-stopped");
+    gameOverScreen.style.display = "flex";
+}
+
+/* RESTART */
+function restartGame() {
+    gameRunning = false;
+
+    if ("vibrate" in navigator) {
+        navigator.vibrate(0);
+    }
+
+    jumpHeight = 0;
+    jumpVelocity = 0;
+    worldOffset = 0;
+    distance = 0;
+    gameSpeed = 1;
+    lives = 5;
+
+    dinosaur.classList.remove("jumping");
+    dinosaur.style.transform = "translateY(-50%)";
+
+    groundTrack.style.transform = "translateX(0)";
+
+    distanceCounter.textContent = "000000 m";
+    speedCounter.textContent = "SPEED: 1.0x";
+
+    updateLayout();
+    updateLives();
+    generateCactuses();
+    updateCactuses();
+
+    gameOverScreen.style.display = "none";
+    document.body.classList.remove("game-stopped");
+
+    lastTime = performance.now();
+    gameRunning = true;
+}
+
+/* RESIZE */
+window.addEventListener("resize", function() {
+    updateLayout();
+    generateCactuses();
+    updateCactuses();
+});
+
+/* GAME LOOP */
+function update(time) {
+    const deltaTime = Math.min((time - lastTime) / 1000, 0.04);
+
+    lastTime = time;
+
+    if (gameRunning) {
+
+        gameSpeed = Math.min(
+            1 + Math.floor(distance / 100) * 0.1,
+            maxSpeed
+        );
+
+        const movement = deltaTime * baseSpeed * gameSpeed;
+
+        worldOffset += movement;
+
+        const groundOffset = worldOffset % window.innerWidth;
+
+        groundTrack.style.transform =
+            `translateX(-${groundOffset}px)`;
+
+        /* JUMP PHYSICS */
+        if (jumpHeight > 0 || jumpVelocity > 0) {
+
+            jumpHeight += jumpVelocity * deltaTime;
+            jumpVelocity -= gravity * deltaTime;
+
+            if (jumpHeight <= 0) {
+                jumpHeight = 0;
+                jumpVelocity = 0;
+
+                dinosaur.classList.remove("jumping");
+            }
+        }
+
+        /* DINOSAUR POSITION */
+        dinosaur.style.transform =
+            `translateY(calc(-50% - ${jumpHeight}px))`;
+
+        /* CACTUSES */
+        spawnNewCactuses();
+        updateCactuses();
+
+        /* DISTANCE */
+        updateDistance(deltaTime);
+
+        /* COLLISION */
+        const hitCactus = checkCollision();
+
+        if (hitCactus) {
+            loseLife(hitCactus);
+        }
+    }
+
+    requestAnimationFrame(update);
+}
+
+/* INITIAL SETUP */
+updateLayout();
+updateLives();
+generateCactuses();
+
+mainMenu.style.display = "none";
+
+restartGame();
+
+lastTime = performance.now();
+
+requestAnimationFrame(update);
+
+</script>
+
+</body>
+</html>
