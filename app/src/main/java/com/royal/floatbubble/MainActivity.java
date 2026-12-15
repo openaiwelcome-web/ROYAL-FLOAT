@@ -4,9 +4,11 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -14,6 +16,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.Manifest;
@@ -64,33 +67,60 @@ public class MainActivity extends FragmentActivity {
         webView.loadUrl("file:///android_asset/index.html");
         root.addView(webView);
 
-        // لایه قفل
-        lockOverlay = new LinearLayout(this);
-        lockOverlay.setOrientation(LinearLayout.VERTICAL);
-        lockOverlay.setGravity(Gravity.CENTER);
-        lockOverlay.setBackgroundColor(Color.parseColor("#0F172A"));
-        lockOverlay.setClickable(true);
-
-        TextView title = new TextView(this);
-        title.setText("Dino قفل است");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(24);
-        lockOverlay.addView(title);
-
-        Button unlock = new Button(this);
-        unlock.setText("لمس برای تأیید اثر انگشت");
-        unlock.setOnClickListener(v -> tryFingerprint());
-        lockOverlay.addView(unlock);
-
+        lockOverlay = buildLockOverlay();
         root.addView(lockOverlay);
         setContentView(root);
 
         if (isFingerprintEnabled()) {
-            lockOverlay.setVisibility(LinearLayout.VISIBLE);
+            lockOverlay.setVisibility(View.VISIBLE);
             tryFingerprint();
         } else {
-            lockOverlay.setVisibility(LinearLayout.GONE);
+            lockOverlay.setVisibility(View.GONE);
         }
+    }
+
+    private LinearLayout buildLockOverlay() {
+        LinearLayout overlay = new LinearLayout(this);
+        overlay.setOrientation(LinearLayout.VERTICAL);
+        overlay.setGravity(Gravity.CENTER);
+        overlay.setBackgroundColor(Color.parseColor("#0B1220"));
+        overlay.setClickable(true);
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.drawable.ic_fingerprint);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(260, 260);
+        icon.setLayoutParams(iconLp);
+        overlay.addView(icon);
+
+        TextView title = new TextView(this);
+        title.setText("DINO LOCKED");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(26);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 40, 0, 10);
+        overlay.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setText("Authenticate with your fingerprint\nto continue");
+        sub.setTextColor(Color.parseColor("#94A3B8"));
+        sub.setTextSize(14);
+        sub.setGravity(Gravity.CENTER);
+        sub.setLineSpacing(6, 1);
+        sub.setPadding(0, 0, 0, 40);
+        overlay.addView(sub);
+
+        Button unlock = new Button(this);
+        unlock.setText("UNLOCK");
+        unlock.setTextColor(Color.WHITE);
+        unlock.setBackgroundColor(Color.parseColor("#2563EB"));
+        unlock.setTextSize(16);
+        unlock.setAllCaps(true);
+        unlock.setPadding(60, 30, 60, 30);
+        unlock.setOnClickListener(v -> tryFingerprint());
+        overlay.addView(unlock);
+
+        return overlay;
     }
 
     private void startNotifService() {
@@ -142,16 +172,16 @@ public class MainActivity extends FragmentActivity {
     private void tryFingerprint() {
         BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                runOnUiThread(() -> lockOverlay.setVisibility(LinearLayout.GONE));
+                runOnUiThread(() -> lockOverlay.setVisibility(View.GONE));
             }
             @Override public void onAuthenticationError(int errorCode, CharSequence errString) {}
         };
         BiometricPrompt prompt = new BiometricPrompt(this,
             ContextCompat.getMainExecutor(this), callback);
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-            .setTitle("تأیید اثر انگشت")
-            .setSubtitle("برای ورود به Dino اثر انگشت را لمس کنید")
-            .setNegativeButtonText("انصراف")
+            .setTitle("Fingerprint Authentication")
+            .setSubtitle("Touch the sensor to unlock Dino")
+            .setNegativeButtonText("Cancel")
             .build();
         prompt.authenticate(info);
     }
@@ -162,7 +192,7 @@ public class MainActivity extends FragmentActivity {
     }
 
     @Override public void onBackPressed() {
-        if (lockOverlay.getVisibility() == LinearLayout.VISIBLE) return;
+        if (lockOverlay.getVisibility() == View.VISIBLE) return;
         if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }

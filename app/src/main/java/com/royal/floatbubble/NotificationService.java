@@ -111,7 +111,7 @@ public class NotificationService extends Service {
                     String msgSession = m.optString("session_id", "");
                     if (!mySession.isEmpty() && msgSession.equals(mySession)) continue;
                     if (inChat) continue;
-                    String sender = m.optString("display_name", "کاربر");
+                    String sender = m.optString("display_name", "User");
                     String content = m.optString("content", "");
                     if (!content.isEmpty()) showChatNotification(sender, content);
                 }
