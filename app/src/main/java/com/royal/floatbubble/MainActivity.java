@@ -7,9 +7,7 @@ import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.media.projection.MediaProjectionConfig;
 import android.media.projection.MediaProjectionManager;
-import android.net.Uri;
 import android.os.*;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.*;
 import android.Manifest;
@@ -22,10 +20,7 @@ public class MainActivity extends Activity {
     private static final int REQ_SCREEN_CAPTURE = 500;
     private static final int REQ_NOTIFICATIONS = 600;
     private static final String PREFS = "mrcp_prefs";
-    private static final String KEY_CAPTURE_GRANTED = "capture_granted";
-    private static final String KEY_SERVICE_RUNNING = "service_running";
     private static final String KEY_GUIDE_SHOWN = "guide_shown";
-    private static final String KEY_NEED_PERMISSION = "need_permission";
 
     private Handler refreshHandler = new Handler(Looper.getMainLooper());
     private Runnable refreshRunnable;
@@ -54,42 +49,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void startFlow() {
-        if (!Settings.canDrawOverlays(this)) {
-            Intent i = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:" + getPackageName())
-            );
-            startActivity(i);
-            return;
-        }
-
+    private void ensureNotificationPermissionThenCapture() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
-            return;
+        } else {
+            maybeShowGuideThenCapture();
         }
-
-        maybeShowGuideThenCapture();
     }
 
     private void maybeShowGuideThenCapture() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        boolean granted = prefs.getBoolean(KEY_CAPTURE_GRANTED, false);
         boolean guideShown = prefs.getBoolean(KEY_GUIDE_SHOWN, false);
-        boolean needPermission = prefs.getBoolean(KEY_NEED_PERMISSION, false);
-
-        if (granted && !needPermission) {
-            if (!isServiceRunning()) {
-                Intent svc = new Intent(this, ScreenCaptureService.class);
-                if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
-            }
-            return;
-        }
 
         if (!guideShown) {
             showGuideDialog();
         } else {
+            // هر بار که وارد اپ می‌شوی، اجازه مجدد بگیر
             requestScreenCapture();
         }
     }
@@ -141,11 +117,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean isServiceRunning() {
-        return getSharedPreferences(PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_SERVICE_RUNNING, false);
-    }
-
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -194,7 +165,7 @@ public class MainActivity extends Activity {
             Context.RECEIVER_NOT_EXPORTED);
 
         loadScreenshots();
-        startFlow();
+        ensureNotificationPermissionThenCapture();
 
         refreshRunnable = new Runnable() {
             @Override public void run() {
@@ -267,9 +238,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         loadScreenshots();
-        if (Settings.canDrawOverlays(this)) {
-            startFlow();
-        }
     }
 
     @Override
@@ -283,14 +251,6 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_SCREEN_CAPTURE && resultCode == RESULT_OK && data != null) {
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit()
-                .putBoolean(KEY_CAPTURE_GRANTED, true)
-                .putBoolean(KEY_SERVICE_RUNNING, true)
-                .putBoolean(KEY_NEED_PERMISSION, false)
-                .apply();
-
-            stopService(new Intent(this, OverlayTouchService.class));
-
             Intent svc = new Intent(this, ScreenCaptureService.class);
             svc.putExtra("resultCode", resultCode);
             svc.putExtra("data", data);
@@ -302,7 +262,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQ_NOTIFICATIONS) {
-            startFlow();
+            maybeShowGuideThenCapture();
         }
     }
 }
