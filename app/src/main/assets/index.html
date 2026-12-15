@@ -158,6 +158,36 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 #chatScreen .send-button{width:42px;height:42px;flex-shrink:0;border:none;outline:none;border-radius:50%;background:#079b68;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s ease}
 #chatScreen .send-button:active{transform:scale(.90);background:#07875d}
 #chatScreen .send-button svg{width:24px;height:24px;display:block;pointer-events:none}
+
+/* ROYAL_WAR_SCREEN_V1 */
+#warScreen{
+ position:fixed;inset:0;display:none;z-index:500;
+ background:#fff;align-items:center;justify-content:center;
+ overflow:hidden;
+}
+#warScreen .war-back{
+ position:absolute;top:22px;left:18px;z-index:5;
+ padding:12px 24px;border:2px solid #111;
+ background:#fff;color:#111;font-weight:bold;font-size:16px;
+}
+#warStage{
+ position:relative;width:min(90vw,520px);aspect-ratio:1;
+ display:flex;align-items:center;justify-content:center;
+}
+#warDinosaur{
+ position:absolute!important;width:100%!important;height:100%!important;
+ left:0!important;top:0!important;transform:none!important;
+ pointer-events:none;
+}
+#warDinosaur .leg-1,#warDinosaur .leg-2{
+ animation:none!important;opacity:1!important;
+}
+#warMP5{
+ position:absolute;width:44%;height:auto;
+ left:48%;top:48%;z-index:4;
+ pointer-events:none;
+}
+
 </style>
 </head>
 <body>
@@ -1292,6 +1322,14 @@ setInterval(() => {
     if (chatScreen.style.display === "flex") loadChatMessages();
 }, 500);
 </script>
+
+<div id="warScreen">
+ <button class="war-back" id="warBackBtn">BACK</button>
+ <div id="warStage">
+  <img id="warMP5" src="images/mp5.png" alt="MP5">
+ </div>
+</div>
+
 </body>
 </html>
 <script>
@@ -1303,5 +1341,61 @@ setInterval(() => {
       DinoBridge.setFingerprintEnabled(toggle.checked);
     }
   });
+})();
+</script>
+
+
+<script>
+/* ROYAL_WAR_SCREEN_V1 */
+(function(){
+ const warScreen=document.getElementById('warScreen');
+ const warStage=document.getElementById('warStage');
+ const warBack=document.getElementById('warBackBtn');
+ const originalDino=document.getElementById('dinosaur');
+ const home=document.getElementById('homeScreen');
+
+ if(!warScreen || !warStage || !originalDino || !home) return;
+
+ const copy=originalDino.cloneNode(true);
+ copy.removeAttribute('id');
+ copy.id='warDinosaur';
+
+ const mask=copy.querySelector('mask');
+ if(mask) mask.id='warLegMask';
+ copy.querySelectorAll('[mask]').forEach(el=>{
+   el.setAttribute('mask','url(#warLegMask)');
+ });
+ warStage.insertBefore(copy,warStage.firstChild);
+
+ function openWar(){
+   if(typeof gameRunning!=='undefined') gameRunning=false;
+   warScreen.style.display='flex';
+   home.style.display='none';
+   ['walletScreen','leaderboardScreen','gameOverScreen','chatScreen']
+    .forEach(id=>{
+      const el=document.getElementById(id);
+      if(el) el.style.display='none';
+    });
+ }
+
+ function closeWar(){
+   warScreen.style.display='none';
+   home.style.display='flex';
+ }
+
+ warBack.addEventListener('click',closeWar);
+
+ const carousel=document.getElementById('carouselWrapper');
+ if(carousel){
+   carousel.addEventListener('click',function(e){
+     if(window.dragMoved || window.suppressCarouselClick) return;
+     const item=e.target.closest('.carousel-item');
+     if(!item) return;
+     const img=item.querySelector('img');
+     if(img && img.alt.toLowerCase()==='war'){
+       openWar();
+     }
+   });
+ }
 })();
 </script>

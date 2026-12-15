@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MP5 PNG Exporter</title>
+<style>
+body{margin:0;background:#171717;color:white;font-family:Arial;text-align:center;padding:16px}
+button,input{margin:8px;padding:12px;font-size:16px}
+canvas{width:100%;max-width:600px;background:transparent;border:1px solid #777}
+#status{padding:12px}
+</style>
+</head>
+<body>
+<h2>MP5 - Transparent PNG</h2>
+<input type="file" id="file" accept=".glb,.gltf">
+<div id="status">Select mp5.glb</div>
+<canvas id="view"></canvas>
+<br>
+<button id="left">Rotate Left</button>
+<button id="right">Rotate Right</button>
+<button id="save" disabled>Save PNG</button>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(2);
+renderer.setSize(900,600,false);
+renderer.setClearColor(0x000000,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+const scene=new THREE.Scene();
+const camera=new THREE.OrthographicCamera(-5,5,3.33,-3.33,.01,1000);
+camera.position.set(0,0,20);
+camera.lookAt(0,0,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+const light=new THREE.DirectionalLight(0xffffff,3);
+light.position.set(5,8,10);
+scene.add(light);
+
+let model=null;
+function render(){renderer.render(scene,camera)}
+function fit(){
+ const box=new THREE.Box3().setFromObject(model);
+ const size=box.getSize(new THREE.Vector3());
+ const center=box.getCenter(new THREE.Vector3());
+ model.position.sub(center);
+ const max=Math.max(size.x,size.y,size.z);
+ camera.left=-max*.85;camera.right=max*.85;
+ camera.top=max*.57;camera.bottom=-max*.57;
+ camera.updateProjectionMatrix();
+ render();
+}
+document.getElementById('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ document.getElementById('status').textContent='Loading model...';
+ try{
+  const url=URL.createObjectURL(f);
+  const gltf=await new GLTFLoader().loadAsync(url);
+  if(model)scene.remove(model);
+  model=gltf.scene;
+  scene.add(model);
+  fit();
+  document.getElementById('status').textContent='Model loaded. Rotate until it faces right.';
+  document.getElementById('save').disabled=false;
+  URL.revokeObjectURL(url);
+ }catch(err){document.getElementById('status').textContent='Error: '+err.message}
+};
+document.getElementById('left').onclick=()=>{if(model){model.rotation.y-=Math.PI/12;render()}};
+document.getElementById('right').onclick=()=>{if(model){model.rotation.y+=Math.PI/12;render()}};
+document.getElementById('save').onclick=()=>{
+ if(!model)return;
+ renderer.render(scene,camera);
+ const a=document.createElement('a');
+ a.download='mp5-transparent.png';
+ a.href=canvas.toDataURL('image/png');
+ a.click();
+};
+render();
+</script>
+</body>
+</html>
