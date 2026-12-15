@@ -37,7 +37,7 @@ public class NotificationService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(android.R.drawable.ic_dialog_info)
+        Notification n = b.setSmallIcon(R.drawable.ic_notif)
             .setContentTitle("MrCP")
             .setContentText("در حال گوش دادن به پیام‌ها...")
             .setOngoing(true)
@@ -76,7 +76,6 @@ public class NotificationService extends Service {
                 JSONArray arr = root.optJSONArray("data");
                 if (arr == null) return;
 
-                // پیام‌ها را از آخر به اول بررسی کن تا آخرین پیام را پیدا کنی
                 String newestId = lastSeenId;
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject m = arr.optJSONObject(i);
@@ -89,9 +88,7 @@ public class NotificationService extends Service {
                         newestId = id;
                         String sender = m.optString("display_name", "کاربر");
                         String content = m.optString("content", "");
-                        if (!content.isEmpty()) {
-                            showChatNotification(sender, content);
-                        }
+                        if (!content.isEmpty()) showChatNotification(sender, content);
                     }
                 }
                 if (!newestId.isEmpty()) lastSeenId = newestId;
@@ -110,7 +107,7 @@ public class NotificationService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL_ID)
             : new Notification.Builder(this);
-        Notification n = b.setSmallIcon(android.R.drawable.ic_dialog_info)
+        Notification n = b.setSmallIcon(R.drawable.ic_notif)
             .setContentTitle(sender)
             .setContentText(message)
             .setStyle(new Notification.BigTextStyle().bigText(message))
