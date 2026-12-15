@@ -87,8 +87,8 @@ public class MainActivity extends FragmentActivity {
         overlay.setClickable(true);
 
         ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.ic_fingerprint);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(260, 260);
+        icon.setImageResource(R.drawable.fingers);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(120, 120);
         icon.setLayoutParams(iconLp);
         overlay.addView(icon);
 
