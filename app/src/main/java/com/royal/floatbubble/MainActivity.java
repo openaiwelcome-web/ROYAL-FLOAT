@@ -88,6 +88,9 @@ public class MainActivity extends FragmentActivity {
 
         ImageView icon = new ImageView(this);
         icon.setImageResource(R.drawable.fingers);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setAdjustViewBounds(true);
+        icon.setColorFilter(null);
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(120, 120);
         icon.setLayoutParams(iconLp);
         overlay.addView(icon);
