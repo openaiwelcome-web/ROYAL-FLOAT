@@ -1374,45 +1374,28 @@ setInterval(() => {
   const closeBtn = document.getElementById('weaponPickerClose');
   const cards = document.querySelectorAll('.weapon-card');
   const KEY = 'dino_selected_weapon';
-  const warMP5 = document.getElementById('warMP5');
 
   function getSelected(){
-    return localStorage.getItem(KEY) || 'models/mp5.glb';
+    return localStorage.getItem(KEY) || 'https://mr-royalshop.com/mp5.glb';
   }
-  function setSelected(modelPath){
-    localStorage.setItem(KEY, modelPath);
-    applySelected();
+  function setSelected(url){
+    localStorage.setItem(KEY, url);
     renderCards();
   }
-  function applySelected(){
-    const sel = getSelected();
-    if (warMP5) {
-      if (sel.endsWith('.glb')) {
-        warMP5.style.display = 'block';
-        warMP5.src = sel;
-      } else {
-        // برای OBJ در صفحه جنگ، فعلاً مخفی یا از canvas استفاده می‌شود
-        warMP5.style.display = 'none';
-      }
-    }
-  }
 
-  // three.js setup برای هر کارت
-  const scenes = {};
   function setupCard(card){
     const canvas = card.querySelector('canvas');
-    const modelPath = card.dataset.model;
+    const url = card.dataset.model;
     const type = card.dataset.type;
     if (!canvas || !window.THREE) return;
 
+    const W = 220, H = 180;
     const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    const width = canvas.clientWidth || 220;
-    const height = 180;
-    renderer.setSize(width, height, false);
+    renderer.setSize(W, H, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, width/height, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(45, W/H, 0.1, 100);
     camera.position.set(0, 1, 3);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.9));
@@ -1424,50 +1407,43 @@ setInterval(() => {
     scene.add(group);
 
     if (type === 'glb' && THREE.GLTFLoader) {
-      new THREE.GLTFLoader().load(modelPath, gltf => {
+      new THREE.GLTFLoader().load(url, gltf => {
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3()).length();
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
         model.scale.multiplyScalar(2 / size);
         group.add(model);
-      });
+      }, undefined, err => console.error('GLB load failed', err));
     } else if (type === 'obj' && THREE.OBJLoader) {
-      new THREE.OBJLoader().load(modelPath, obj => {
+      new THREE.OBJLoader().load(url, obj => {
         obj.traverse(c => { if (c.material) c.material.color = new THREE.Color(0x9ca3af); });
         const box = new THREE.Box3().setFromObject(obj);
-        const size = box.getSize(new THREE.Vector3()).length();
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
         obj.scale.multiplyScalar(2 / size);
         group.add(obj);
-      });
+      }, undefined, err => console.error('OBJ load failed', err));
     }
 
-    scenes[modelPath] = {renderer, scene, camera, group, width, height};
-
-    // چرخش با ماوس / لمس
     let dragging = false, lastX = 0, lastY = 0;
     canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
     canvas.addEventListener('pointermove', e => {
       if (!dragging) return;
-      const dx = e.clientX - lastX;
-      const dy = e.clientY - lastY;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       group.rotation.y += dx * 0.01;
       group.rotation.x += dy * 0.01;
     });
     window.addEventListener('pointerup', () => dragging = false);
 
-    function animate(){
+    (function animate(){
       requestAnimationFrame(animate);
       renderer.render(scene, camera);
-    }
-    animate();
+    })();
   }
 
   function renderCards(){
     const sel = getSelected();
-    cards.forEach(card => {
-      card.classList.toggle('selected', card.dataset.model === sel);
-    });
+    cards.forEach(card => card.classList.toggle('selected', card.dataset.model === sel));
   }
 
   cards.forEach(card => {
@@ -1475,31 +1451,11 @@ setInterval(() => {
     card.addEventListener('click', () => setSelected(card.dataset.model));
   });
 
-  // باز کردن picker از روی دکمه در کاروسل
-  const carousel = document.getElementById('carouselWrapper');
-  if (carousel) {
-    carousel.addEventListener('click', function(e){
-      const item = e.target.closest('.carousel-item');
-      if (!item) return;
-      const img = item.querySelector('img');
-      if (img && img.alt.toLowerCase().includes('war')) {
-        // اگر روی War زده شد، در آینده می‌توان picker را باز کرد؛ فعلاً picker با دکمه پایین باز می‌شود
-      }
-    });
-  }
-
-  // دکمه "new" پایین صفحه (آیکن سبد خرید) → picker
   const newBtn = document.getElementById('newBtn');
-  if (newBtn) {
-    newBtn.addEventListener('click', () => {
-      picker.classList.add('active');
-      renderCards();
-    });
-  }
+  if (newBtn) newBtn.addEventListener('click', () => { picker.classList.add('active'); renderCards(); });
   if (closeBtn) closeBtn.addEventListener('click', () => picker.classList.remove('active'));
   if (picker) picker.addEventListener('click', (e) => { if (e.target === picker) picker.classList.remove('active'); });
 
-  applySelected();
   renderCards();
 })();
 </script>
