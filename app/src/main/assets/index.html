@@ -277,6 +277,79 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 /* ROYAL_KEEP_BOTTOM_MENU_VISIBLE */
 #weaponPicker{z-index:999999!important}
 #weaponPicker .picker-box{padding-bottom:90px!important}
+
+/* ROYAL_REAL_WEAPON_FIX_V2 */
+#weaponPicker{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  z-index:2147483647!important;
+  background:#fff!important;
+  margin:0!important;
+  padding:0!important;
+}
+#weaponPicker.active{
+  display:flex!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+}
+#weaponPicker .picker-box{
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  border-radius:0!important;
+  overflow-y:auto!important;
+  box-sizing:border-box!important;
+}
+#weaponPicker .models-row{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:wrap!important;
+  justify-content:center!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+}
+#weaponPicker .weapon-card{
+  flex:1 1 44%!important;
+  min-width:0!important;
+  max-width:48%!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+#weaponPicker .weapon-card canvas{
+  display:block!important;
+  width:100%!important;
+  height:32vh!important;
+  max-height:330px!important;
+  touch-action:none!important;
+}
+#warStage{
+  position:relative!important;
+  overflow:visible!important;
+}
+#warCanvas{
+  position:absolute!important;
+  left:55%!important;
+  top:46%!important;
+  transform:translate(-10%,-50%)!important;
+  width:48%!important;
+  height:30%!important;
+  max-width:270px!important;
+  z-index:7!important;
+  pointer-events:auto!important;
+  touch-action:none!important;
+}
+
 </style>
 </head>
 <body>
@@ -1509,7 +1582,7 @@ setInterval(() => {
       });
       const box=new THREE.Box3().setFromObject(obj),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()).length()||1;
       const scale=2.3/size;
-      obj.scale.setScalar(scale);obj.position.set(-center.x*scale, -center.y*scale+(state===warState?0.65:0), -center.z*scale);
+      obj.scale.setScalar(scale);obj.position.set(-center.x*scale, -center.y*scale+(state===warState?0.12:0), -center.z*scale);
       state.group.clear();state.group.add(obj);
     }
     if(key==='ak47'){
@@ -1609,7 +1682,7 @@ setInterval(() => {
     ensureCard();
     // اطمینان از رندر صحیح پس از نمایش
     setTimeout(() => { if (cardState.renderer && cardState.scene && cardState.camera) {
-      cardState.renderer.setSize(220, 180, false);
+      cardState.renderer.setSize(460, 330, false);
     }}, 50);
   });
 
