@@ -203,6 +203,9 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 #weaponPicker .close-row{display:flex;justify-content:center;margin-top:16px}
 #weaponPicker .picker-close{background:#1f2937;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer}
 
+
+#warCanvas{display:block;width:300px;height:160px;background:transparent;margin:0 auto}
+
 </style>
 </head>
 <body>
@@ -1341,7 +1344,7 @@ setInterval(() => {
 <div id="warScreen">
  <button class="war-back" id="warBackBtn">BACK</button>
  <div id="warStage">
-  <img id="warMP5" src="images/mp5.png" alt="MP5">
+  <canvas id="warCanvas" width="300" height="160"></canvas>
  </div>
 </div>
 
@@ -1350,11 +1353,7 @@ setInterval(() => {
   <div class="picker-box">
     <h2>SELECT WEAPON</h2>
     <div class="models-row">
-      <div class="weapon-card" data-model="assets/models/mp5.glb" data-type="glb">
-        <canvas id="wc_mp5"></canvas>
-        <div class="label">MP5</div>
-      </div>
-      <div class="weapon-card" data-model="assets/models/AK47.obj" data-type="obj">
+      <div class="weapon-card selected" data-model="https://mr-royalshop.com/AK47.obj" data-type="obj">
         <canvas id="wc_ak47"></canvas>
         <div class="label">AK-47</div>
       </div>
@@ -1362,41 +1361,36 @@ setInterval(() => {
     <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
   </div>
 </div>
+    <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
+  </div>
+</div>
 
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
 <script>
-/* WEAPON_PICKER_V1 */
+/* WEAPON_PICKER_V1 (AK47 ONLY) */
 (function(){
+  const AK_URL = 'https://mr-royalshop.com/AK47.obj';
+
   const picker = document.getElementById('weaponPicker');
   const closeBtn = document.getElementById('weaponPickerClose');
-  const cards = document.querySelectorAll('.weapon-card');
-  const KEY = 'dino_selected_weapon';
+  const card = document.querySelector('.weapon-card');
+  const cardCanvas = document.getElementById('wc_ak47');
+  const warCanvas = document.getElementById('warCanvas');
 
-  function getSelected(){
-    return localStorage.getItem(KEY) || 'https://mr-royalshop.com/mp5.glb';
-  }
-  function setSelected(url){
-    localStorage.setItem(KEY, url);
-    renderCards();
-  }
+  const cardState = { renderer: null, scene: null, camera: null, group: null, inited: false };
+  const warState  = { renderer: null, scene: null, camera: null, group: null, inited: false };
 
-  function setupCard(card){
-    const canvas = card.querySelector('canvas');
-    const url = card.dataset.model;
-    const type = card.dataset.type;
-    if (!canvas || !window.THREE) return;
-
-    const W = 220, H = 180;
-    const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  function initViewer(canvas, state, W, H) {
+    if (!canvas || !window.THREE || state.inited) return;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(W, H, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, W/H, 0.1, 100);
-    camera.position.set(0, 1, 3);
+    const camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+    camera.position.set(0, 1.2, 3.2);
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.9));
     const dir = new THREE.DirectionalLight(0xffffff, 1.0);
@@ -1406,57 +1400,105 @@ setInterval(() => {
     const group = new THREE.Group();
     scene.add(group);
 
-    if (type === 'glb' && THREE.GLTFLoader) {
-      new THREE.GLTFLoader().load(url, gltf => {
-        const model = gltf.scene;
-        const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3()).length() || 1;
-        model.scale.multiplyScalar(2 / size);
-        group.add(model);
-      }, undefined, err => console.error('GLB load failed', err));
-    } else if (type === 'obj' && THREE.OBJLoader) {
-      new THREE.OBJLoader().load(url, obj => {
-        obj.traverse(c => { if (c.material) c.material.color = new THREE.Color(0x9ca3af); });
-        const box = new THREE.Box3().setFromObject(obj);
-        const size = box.getSize(new THREE.Vector3()).length() || 1;
-        obj.scale.multiplyScalar(2 / size);
-        group.add(obj);
-      }, undefined, err => console.error('OBJ load failed', err));
-    }
+    state.renderer = renderer;
+    state.scene = scene;
+    state.camera = camera;
+    state.group = group;
+    state.inited = true;
 
-    let dragging = false, lastX = 0, lastY = 0;
-    canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-    canvas.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const dx = e.clientX - lastX, dy = e.clientY - lastY;
-      lastX = e.clientX; lastY = e.clientY;
-      group.rotation.y += dx * 0.01;
-      group.rotation.x += dy * 0.01;
-    });
-    window.addEventListener('pointerup', () => dragging = false);
-
-    (function animate(){
+    (function animate() {
       requestAnimationFrame(animate);
+      if (state.group) state.group.rotation.y += 0.01;
       renderer.render(scene, camera);
     })();
   }
 
-  function renderCards(){
-    const sel = getSelected();
-    cards.forEach(card => card.classList.toggle('selected', card.dataset.model === sel));
+  function loadAK47(state) {
+    if (!window.THREE || !THREE.OBJLoader) return;
+    new THREE.OBJLoader().load(AK_URL, obj => {
+      obj.traverse(c => {
+        if (c.material) c.material.color = new THREE.Color(0x9ca3af);
+      });
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = box.getSize(new THREE.Vector3()).length() || 1;
+      obj.scale.multiplyScalar(2 / size);
+      state.group.add(obj);
+    }, undefined, err => console.error('AK47 load failed', err));
   }
 
-  cards.forEach(card => {
-    setupCard(card);
-    card.addEventListener('click', () => setSelected(card.dataset.model));
+  // چرخش با درگ روی canvas
+  function enableDrag(canvas, state) {
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging || !state.group) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      state.group.rotation.y += dx * 0.01;
+      state.group.rotation.x += dy * 0.01;
+    });
+    const end = () => { dragging = false; };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', end);
+  }
+
+  function ensureCard() {
+    if (!cardCanvas) return;
+    initViewer(cardCanvas, cardState, 220, 180);
+    if (cardState.group && cardState.group.children.length === 0) loadAK47(cardState);
+    enableDrag(cardCanvas, cardState);
+  }
+
+  function ensureWar() {
+    if (!warCanvas) return;
+    initViewer(warCanvas, warState, 300, 160);
+    if (warState.group && warState.group.children.length === 0) loadAK47(warState);
+  }
+
+  // باز کردن picker از دکمه newBtn
+  const newBtn = document.getElementById('newBtn');
+  if (newBtn) newBtn.addEventListener('click', () => {
+    if (picker) picker.classList.add('active');
+    ensureCard();
+    // اطمینان از رندر صحیح پس از نمایش
+    setTimeout(() => { if (cardState.renderer && cardState.scene && cardState.camera) {
+      cardState.renderer.setSize(220, 180, false);
+    }}, 50);
   });
 
-  const newBtn = document.getElementById('newBtn');
-  if (newBtn) newBtn.addEventListener('click', () => { picker.classList.add('active'); renderCards(); });
-  if (closeBtn) closeBtn.addEventListener('click', () => picker.classList.remove('active'));
+  if (closeBtn) closeBtn.addEventListener('click', () => { if (picker) picker.classList.remove('active'); });
   if (picker) picker.addEventListener('click', (e) => { if (e.target === picker) picker.classList.remove('active'); });
 
-  renderCards();
+  // هر بار که صفحه War باز شد، canvas را آماده کن
+  const warBack = document.getElementById('warBackBtn');
+  const warScreen = document.getElementById('warScreen');
+  const carousel = document.getElementById('carouselWrapper');
+  if (carousel) {
+    carousel.addEventListener('click', function(e){
+      const item = e.target.closest('.carousel-item');
+      if (!item) return;
+      const img = item.querySelector('img');
+      if (img && img.alt.toLowerCase().includes('war')) {
+        setTimeout(ensureWar, 50);
+      }
+    });
+  }
+  if (warScreen) {
+    const obs = new MutationObserver(() => {
+      if (window.getComputedStyle(warScreen).display !== 'none') {
+        setTimeout(ensureWar, 50);
+      }
+    });
+    obs.observe(warScreen, { attributes: true, attributeFilter: ['style','class'] });
+  }
+
+  // بارگذاری اولیه‌ی کارت
+  ensureCard();
 })();
 </script>
 
