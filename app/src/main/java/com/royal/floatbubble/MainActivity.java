@@ -5,12 +5,15 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -24,6 +27,7 @@ import android.Manifest;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends FragmentActivity {
     private WebView webView;
@@ -60,11 +64,22 @@ public class MainActivity extends FragmentActivity {
         s.setAllowContentAccess(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        webView.addJavascriptInterface(new Bridge(), "DinoBridge");
+        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
+
         webView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) { injectWatcher(); }
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                return assetLoader.shouldInterceptRequest(url);
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                injectWatcher();
+            }
         });
-        webView.loadUrl("file:///android_asset/index.html");
+
+        webView.addJavascriptInterface(new Bridge(), "DinoBridge");
+        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         root.addView(webView);
 
         lockOverlay = buildLockOverlay();
