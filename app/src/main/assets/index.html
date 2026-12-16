@@ -204,7 +204,23 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 #weaponPicker .picker-close{background:#1f2937;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer}
 
 
-#warCanvas{display:block;width:300px;height:160px;background:transparent;margin:0 auto}
+
+/* ROYAL_AK_3D_V1 */
+#warCanvas{
+ position:absolute!important;
+ left:40%!important;
+ top:38%!important;
+ width:58%!important;
+ height:50%!important;
+ z-index:6;
+ display:block;
+ background:transparent;
+ margin:0;
+ touch-action:none!important;
+ pointer-events:auto!important;
+}
+#warStage{overflow:visible}
+
 
 </style>
 </head>
@@ -1361,17 +1377,14 @@ setInterval(() => {
     <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
   </div>
 </div>
-    <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
-  </div>
-</div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="js/three.min.js"></script>
+<script src="js/OBJLoader.js"></script>
 <script>
 /* WEAPON_PICKER_V1 (AK47 ONLY) */
 (function(){
-  const AK_URL = 'https://mr-royalshop.com/AK47.obj';
+  const AK_URL = 'models/ak47/AK47.obj';
 
   const picker = document.getElementById('weaponPicker');
   const closeBtn = document.getElementById('weaponPickerClose');
@@ -1408,7 +1421,7 @@ setInterval(() => {
 
     (function animate() {
       requestAnimationFrame(animate);
-      if (state.group) state.group.rotation.y += 0.01;
+      /* manual 360 touch rotation */
       renderer.render(scene, camera);
     })();
   }
@@ -1428,23 +1441,66 @@ setInterval(() => {
 
   // چرخش با درگ روی canvas
   function enableDrag(canvas, state) {
-    let dragging = false, lastX = 0, lastY = 0;
+    if (!canvas || canvas.dataset.dragReady === '1') return;
+    canvas.dataset.dragReady = '1';
+
+    const active = new Map();
+    let lastX = 0, lastY = 0, lastPinch = 0;
+
+    function distance(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
     canvas.addEventListener('pointerdown', e => {
       e.stopPropagation();
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      active.set(e.pointerId, {x:e.clientX, y:e.clientY});
       try { canvas.setPointerCapture(e.pointerId); } catch(_) {}
+      if (active.size === 1) {
+        lastX = e.clientX;
+        lastY = e.clientY;
+      }
+      if (active.size === 2) {
+        const pts = [...active.values()];
+        lastPinch = distance(pts[0], pts[1]);
+      }
     });
+
     canvas.addEventListener('pointermove', e => {
-      if (!dragging || !state.group) return;
-      const dx = e.clientX - lastX, dy = e.clientY - lastY;
-      lastX = e.clientX; lastY = e.clientY;
-      state.group.rotation.y += dx * 0.01;
-      state.group.rotation.x += dy * 0.01;
+      if (!active.has(e.pointerId)) return;
+      e.stopPropagation();
+
+      const old = active.get(e.pointerId);
+      active.set(e.pointerId, {x:e.clientX, y:e.clientY});
+
+      if (active.size === 1 && state.group) {
+        const dx = e.clientX - old.x;
+        const dy = e.clientY - old.y;
+        state.group.rotation.y += dx * 0.012;
+        state.group.rotation.x += dy * 0.012;
+      }
+
+      if (active.size === 2 && state.camera) {
+        const pts = [...active.values()];
+        const d = distance(pts[0], pts[1]);
+        if (lastPinch > 0) {
+          const factor = lastPinch / d;
+          state.camera.position.multiplyScalar(factor);
+          const len = state.camera.position.length();
+          if (len < 1.5) state.camera.position.setLength(1.5);
+          if (len > 9) state.camera.position.setLength(9);
+        }
+        lastPinch = d;
+      }
     });
-    const end = () => { dragging = false; };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
-    canvas.addEventListener('pointerleave', end);
+
+    function release(e) {
+      active.delete(e.pointerId);
+      if (active.size < 2) lastPinch = 0;
+    }
+
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('lostpointercapture', release);
   }
 
   function ensureCard() {
@@ -1456,7 +1512,8 @@ setInterval(() => {
 
   function ensureWar() {
     if (!warCanvas) return;
-    initViewer(warCanvas, warState, 300, 160);
+    initViewer(warCanvas, warState, 520, 450);
+    enableDrag(warCanvas, warState);
     if (warState.group && warState.group.children.length === 0) loadAK47(warState);
   }
 
