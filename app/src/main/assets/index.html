@@ -239,6 +239,40 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 #warStage{overflow:visible}
 
 
+
+/* ROYAL WEAPON PAGE AND POSITION FIX */
+#weaponPicker{
+ position:fixed!important;inset:0!important;
+ width:100vw!important;height:100dvh!important;
+ padding:0!important;margin:0!important;
+ background:#fff!important;z-index:999999!important;
+}
+#weaponPicker.active{display:flex!important}
+#weaponPicker .picker-box{
+ width:100vw!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;
+ border-radius:0!important;margin:0!important;
+ overflow-y:auto!important;box-sizing:border-box!important;
+}
+#weaponPicker .models-row{
+ display:flex!important;flex-direction:column!important;
+ width:100%!important;gap:12px!important;
+}
+#weaponPicker .weapon-card{
+ width:100%!important;max-width:none!important;
+ box-sizing:border-box!important;
+}
+#weaponPicker .weapon-card canvas{
+ width:100%!important;height:32vh!important;
+}
+#warCanvas{
+ position:absolute!important;
+ left:50%!important;top:58%!important;
+ transform:translate(-50%,-50%)!important;
+ width:75vw!important;height:32vh!important;
+ max-width:500px!important;
+ z-index:5!important;pointer-events:auto!important;
+}
 </style>
 </head>
 <body>
@@ -1470,8 +1504,8 @@ setInterval(() => {
         }
       });
       const box=new THREE.Box3().setFromObject(obj),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()).length()||1;
-      const scale=(state===warState?2:2.3)/size;
-      obj.scale.setScalar(scale);obj.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+      const scale=(state===warState?5.0:4.0)/size;
+      obj.scale.setScalar(scale);obj.position.set(-center.x*scale, -center.y*scale+(state===warState?0.65:0), -center.z*scale);
       state.group.clear();state.group.add(obj);
     }
     if(key==='ak47'){
