@@ -1386,9 +1386,11 @@ setInterval(() => {
   <div class="picker-box">
     <h2>SELECT WEAPON</h2>
     <div class="models-row">
-      <div class="weapon-card selected" data-model="https://mr-royalshop.com/AK47.obj" data-type="obj">
-        <canvas id="wc_ak47"></canvas>
-        <div class="label">AK-47</div>
+      <div class="weapon-card selected" data-weapon="ak47">
+        <canvas id="wc_ak47"></canvas><div class="label">AK-47</div>
+      </div>
+      <div class="weapon-card" data-weapon="scann">
+        <canvas id="wc_scann"></canvas><div class="label">SCANN</div>
       </div>
     </div>
     <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
@@ -1448,51 +1450,36 @@ setInterval(() => {
     })();
   }
 
-  function loadAK47(state) {
-    if (!window.THREE || !THREE.OBJLoader) return;
 
-    const textureLoader = new THREE.TextureLoader();
+  let selectedWeapon='ak47';
+  const scannCanvas=document.getElementById('wc_scann');
+  const scannState={renderer:null,scene:null,camera:null,group:null,inited:false};
 
-    textureLoader.load(
-      'models/ak47/Textures/UE4/AK47_low_None_BaseColor.png',
-      texture => {
-        texture.encoding = THREE.sRGBEncoding;
-        texture.flipY = false;
-        texture.anisotropy = 4;
-
-        new THREE.OBJLoader().load(AK_URL, obj => {
-          obj.traverse(mesh => {
-            if (!mesh.isMesh) return;
-
-            mesh.material = new THREE.MeshStandardMaterial({
-              map: texture,
-              metalness: 0.25,
-              roughness: 0.7
-            });
-          });
-
-          // Center the actual 3D model before displaying it
-          const box = new THREE.Box3().setFromObject(obj);
-          const center = box.getCenter(new THREE.Vector3());
-          const size = box.getSize(new THREE.Vector3()).length() || 1;
-
-          const targetSize = state === cardState ? 2.3 : 2.0;
-          const scale = targetSize / size;
-
-          obj.scale.setScalar(scale);
-          obj.position.set(
-            -center.x * scale,
-            -center.y * scale,
-            -center.z * scale
-          );
-
-          state.group.add(obj);
-          console.log('AK47 original color texture loaded.');
-        }, undefined, err => console.error('AK47 load failed', err));
-      },
-      undefined,
-      err => console.error('AK47 texture failed', err)
-    );
+  function loadWeapon(state,key){
+    if(!state.group)return;
+    state.group.clear();
+    const url=key==='scann'?'models/scann/SCANN.obj':AK_URL;
+    function finish(obj,texture){
+      obj.traverse(m=>{
+        if(!m.isMesh)return;
+        if(texture)m.material=new THREE.MeshStandardMaterial({map:texture,metalness:.25,roughness:.7});
+        else {
+          const n=String(m.material?.name||m.name||'').toLowerCase();
+          const c=n.includes('blinn1')?0x303b48:n.includes('blinn2')?0x9b9b91:n.includes('blinn3')?0x25282b:n.includes('blinn4')?0x8b542e:0x777777;
+          m.material=new THREE.MeshStandardMaterial({color:c,metalness:.65,roughness:.38});
+        }
+      });
+      const box=new THREE.Box3().setFromObject(obj),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()).length()||1;
+      const scale=(state===warState?2:2.3)/size;
+      obj.scale.setScalar(scale);obj.position.set(-center.x*scale,-center.y*scale,-center.z*scale);
+      state.group.clear();state.group.add(obj);
+    }
+    if(key==='ak47'){
+      new THREE.TextureLoader().load('models/ak47/Textures/UE4/AK47_low_None_BaseColor.png',t=>{
+        t.encoding=THREE.sRGBEncoding;t.flipY=false;t.anisotropy=4;
+        new THREE.OBJLoader().load(url,o=>finish(o,t));
+      });
+    }else new THREE.OBJLoader().load(url,o=>finish(o,null));
   }
 
   // چرخش با درگ روی canvas
@@ -1559,20 +1546,24 @@ setInterval(() => {
     canvas.addEventListener('lostpointercapture', release);
   }
 
-  function ensureCard() {
-    if (!cardCanvas) return;
-    initViewer(cardCanvas, cardState, 460, 330);
-    if (cardState.group && cardState.group.children.length === 0) loadAK47(cardState);
-    enableDrag(cardCanvas, cardState);
+  function ensureCard(){
+    initViewer(cardCanvas,cardState,460,330);
+    if(cardState.group&&cardState.group.children.length===0)loadWeapon(cardState,'ak47');
+    enableDrag(cardCanvas,cardState);
+    initViewer(scannCanvas,scannState,460,330);
+    if(scannState.group&&scannState.group.children.length===0)loadWeapon(scannState,'scann');
+    enableDrag(scannCanvas,scannState);
   }
-
-  function ensureWar() {
-    if (!warCanvas) return;
-    initViewer(warCanvas, warState, 520, 450);
-    enableDrag(warCanvas, warState);
-    if (warState.group && warState.group.children.length === 0) loadAK47(warState);
+  function ensureWar(){
+    initViewer(warCanvas,warState,520,450);
+    enableDrag(warCanvas,warState);
+    if(warState.group&&warState.group.children.length===0)loadWeapon(warState,selectedWeapon);
   }
-
+  document.querySelectorAll('.weapon-card').forEach(c=>c.addEventListener('click',()=>{
+    selectedWeapon=c.dataset.weapon||'ak47';
+    document.querySelectorAll('.weapon-card').forEach(x=>x.classList.toggle('selected',x===c));
+    if(warState.group)loadWeapon(warState,selectedWeapon);
+  }));
   // باز کردن picker از دکمه newBtn
   const newBtn = document.getElementById('newBtn');
   if (newBtn) newBtn.addEventListener('click', () => {
