@@ -350,6 +350,124 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
   touch-action:none!important;
 }
 
+
+/* ROYAL_WEAPON_VERTICAL_LAYOUT_V1 */
+#weaponPicker{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100vh!important;
+  height:100dvh!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  box-sizing:border-box!important;
+  background:#f7f9fc!important;
+  padding:68px 14px 35px!important;
+  display:none;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+}
+#weaponPicker.active{
+  display:flex!important;
+}
+#weaponPicker .picker-box{
+  width:100%!important;
+  max-width:540px!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  padding:12px!important;
+  border-radius:18px!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#weaponPicker .models-row{
+  width:100%!important;
+  display:flex!important;
+  flex-direction:column!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:18px!important;
+}
+#weaponPicker .weapon-card{
+  position:relative!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:225px!important;
+  min-height:225px!important;
+  max-height:225px!important;
+  flex:0 0 225px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:5px!important;
+  padding:10px 12px!important;
+  overflow:hidden!important;
+  border:2px solid #dce5ef!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#fff,#edf3fa)!important;
+  box-shadow:0 5px 16px rgba(20,45,75,.09)!important;
+}
+#weaponPicker .weapon-card canvas{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  max-width:420px!important;
+  height:165px!important;
+  max-height:165px!important;
+  margin:0 auto!important;
+  flex:0 0 165px!important;
+  touch-action:pan-y!important;
+}
+#weaponPicker .weapon-card img{
+  display:block!important;
+  max-width:90%!important;
+  max-height:165px!important;
+  width:auto!important;
+  height:auto!important;
+  object-fit:contain!important;
+  margin:auto!important;
+}
+#weaponPicker .weapon-card h3,
+#weaponPicker .weapon-card h4,
+#weaponPicker .weapon-card .weapon-name,
+#weaponPicker .weapon-card .name{
+  text-align:center!important;
+  width:100%!important;
+  margin:3px auto!important;
+  font-size:19px!important;
+  font-weight:900!important;
+}
+#royalWeaponBackBtn{
+  position:fixed!important;
+  top:12px!important;
+  left:14px!important;
+  z-index:2147483647!important;
+  height:43px!important;
+  min-width:105px!important;
+  padding:0 17px!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:linear-gradient(135deg,#2589e8,#1260b8)!important;
+  color:#fff!important;
+  font-size:15px!important;
+  font-weight:900!important;
+  box-shadow:0 4px 13px rgba(20,100,190,.25)!important;
+  cursor:pointer!important;
+}
+#weaponPicker .weapon-card canvas,
+#weaponPicker .weapon-card img{
+  align-self:center!important;
+  object-position:center center!important;
+}
+
 </style>
 </head>
 <body>
@@ -1737,6 +1855,48 @@ setInterval(() => {
    });
  };
  new MutationObserver(keep).observe(picker,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
+
+<script>
+/* ROYAL_WEAPON_VERTICAL_LAYOUT_V1 */
+(function(){
+  function setupRoyalWeaponPage(){
+    const picker=document.getElementById('weaponPicker');
+    if(!picker || document.getElementById('royalWeaponBackBtn')) return;
+
+    const back=document.createElement('button');
+    back.id='royalWeaponBackBtn';
+    back.type='button';
+    back.textContent='❮  BACK';
+
+    back.addEventListener('click',function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      picker.classList.remove('active');
+      picker.style.display='none';
+    });
+
+    document.body.appendChild(back);
+
+    const observer=new MutationObserver(function(){
+      const active=picker.classList.contains('active');
+      back.style.display=active?'block':'none';
+      if(active) picker.style.display='flex';
+    });
+
+    observer.observe(picker,{attributes:true,attributeFilter:['class']});
+
+    back.style.display=picker.classList.contains('active')?'block':'none';
+  }
+
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',setupRoyalWeaponPage);
+  }else{
+    setupRoyalWeaponPage();
+  }
+  setTimeout(setupRoyalWeaponPage,500);
 })();
 </script>
 
