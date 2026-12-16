@@ -84,7 +84,7 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 #myRankBar .rank-num{color:#0a0;font-size:1.2em;font-weight:bold}
 #myRankBar .rank-score{color:#555}
 
-#bottomPanel{position:fixed;bottom:0;left:0;width:100%;background:#f8f8f8;border-top:2px solid #e0e0e0;display:flex;justify-content:space-around;align-items:center;padding:8px 0;z-index:300}
+#bottomPanel{position:fixed;bottom:0;left:0;width:100%;background:#f8f8f8;border-top:2px solid #e0e0e0;display:flex;justify-content:space-around;align-items:center;padding:8px 0;z-index:2147483647!important}
 .panel-btn{background:transparent;border:none;cursor:pointer;padding:5px;transition:transform .1s,background .2s;display:flex;align-items:center;justify-content:center;border-radius:50%;width:60px;height:60px}
 .panel-btn:active{transform:scale(.9)}
 .panel-btn.active{background:rgba(0,0,0,.1);box-shadow:0 0 0 4px rgba(0,0,0,.05)}
@@ -285,7 +285,7 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
   width:100vw!important;
   height:100vh!important;
   height:100dvh!important;
-  z-index:2147483647!important;
+  z-index:999999!important;
   background:#fff!important;
   margin:0!important;
   padding:0!important;
@@ -1737,6 +1737,22 @@ setInterval(() => {
    });
  };
  new MutationObserver(keep).observe(picker,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
+
+<script>
+/* ROYAL_BOTTOM_NAV_OVER_PICKER_V1 */
+(function(){
+  const panel = document.getElementById('bottomPanel');
+  const picker = document.getElementById('weaponPicker');
+  if (!panel || !picker) return;
+
+  panel.addEventListener('click', function(e){
+    const btn = e.target.closest('button');
+    if (!btn || btn.id === 'newBtn') return;
+    picker.classList.remove('active');
+  }, true);
 })();
 </script>
 
