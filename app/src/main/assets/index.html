@@ -1428,15 +1428,38 @@ setInterval(() => {
 
   function loadAK47(state) {
     if (!window.THREE || !THREE.OBJLoader) return;
-    new THREE.OBJLoader().load(AK_URL, obj => {
-      obj.traverse(c => {
-        if (c.material) c.material.color = new THREE.Color(0x9ca3af);
-      });
-      const box = new THREE.Box3().setFromObject(obj);
-      const size = box.getSize(new THREE.Vector3()).length() || 1;
-      obj.scale.multiplyScalar(2 / size);
-      state.group.add(obj);
-    }, undefined, err => console.error('AK47 load failed', err));
+
+    const textureLoader = new THREE.TextureLoader();
+
+    textureLoader.load(
+      'models/ak47/Textures/UE4/AK47_low_None_BaseColor.png',
+      texture => {
+        texture.encoding = THREE.sRGBEncoding;
+        texture.flipY = false;
+        texture.anisotropy = 4;
+
+        new THREE.OBJLoader().load(AK_URL, obj => {
+          obj.traverse(mesh => {
+            if (!mesh.isMesh) return;
+
+            mesh.material = new THREE.MeshStandardMaterial({
+              map: texture,
+              metalness: 0.25,
+              roughness: 0.7
+            });
+          });
+
+          const box = new THREE.Box3().setFromObject(obj);
+          const size = box.getSize(new THREE.Vector3()).length() || 1;
+          obj.scale.multiplyScalar(2 / size);
+
+          state.group.add(obj);
+          console.log('AK47 original color texture loaded.');
+        }, undefined, err => console.error('AK47 load failed', err));
+      },
+      undefined,
+      err => console.error('AK47 texture failed', err)
+    );
   }
 
   // چرخش با درگ روی canvas
