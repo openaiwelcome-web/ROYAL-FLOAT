@@ -468,6 +468,20 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
   object-position:center center!important;
 }
 
+
+/* ROYAL_FIX_CACTUS_SCREEN_LEAK_V1 */
+body.royal-not-in-game #gameCanvas,
+body.royal-not-in-game #gameStage,
+body.royal-not-in-game #gameArea,
+body.royal-not-in-game #cactus,
+body.royal-not-in-game .cactus,
+body.royal-not-in-game .obstacle,
+body.royal-not-in-game .game-obstacle,
+body.royal-not-in-game .dino-obstacle {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -1897,6 +1911,61 @@ setInterval(() => {
     setupRoyalWeaponPage();
   }
   setTimeout(setupRoyalWeaponPage,500);
+})();
+</script>
+
+
+<script>
+/* ROYAL_FIX_CACTUS_SCREEN_LEAK_V1 */
+(function(){
+  const otherScreens = [
+    'leaderboardScreen',
+    'walletScreen',
+    'chatScreen',
+    'gameOverScreen',
+    'weaponPicker',
+    'authScreen'
+  ];
+
+  function updateGameObjects(){
+    const body = document.body;
+    if(!body) return;
+
+    let away = false;
+
+    for(const id of otherScreens){
+      const el = document.getElementById(id);
+      if(!el) continue;
+
+      const st = getComputedStyle(el);
+      if(st.display !== 'none' && st.visibility !== 'hidden'){
+        away = true;
+        break;
+      }
+    }
+
+    body.classList.toggle('royal-not-in-game', away);
+  }
+
+  function start(){
+    updateGameObjects();
+
+    const observer = new MutationObserver(updateGameObjects);
+    observer.observe(document.body, {
+      attributes:true,
+      childList:true,
+      subtree:true,
+      attributeFilter:['style','class']
+    });
+
+    setInterval(updateGameObjects, 300);
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', start);
+  }else{
+    start();
+  }
 })();
 </script>
 
