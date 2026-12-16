@@ -273,6 +273,10 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
  max-width:500px!important;
  z-index:5!important;pointer-events:auto!important;
 }
+
+/* ROYAL_KEEP_BOTTOM_MENU_VISIBLE */
+#weaponPicker{z-index:999999!important}
+#weaponPicker .picker-box{padding-bottom:90px!important}
 </style>
 </head>
 <body>
@@ -1427,7 +1431,7 @@ setInterval(() => {
         <canvas id="wc_scann"></canvas><div class="label">SCANN</div>
       </div>
     </div>
-    <div class="close-row"><button class="picker-close" id="weaponPickerClose">CLOSE</button></div>
+
   </div>
 </div>
 
@@ -1504,7 +1508,7 @@ setInterval(() => {
         }
       });
       const box=new THREE.Box3().setFromObject(obj),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()).length()||1;
-      const scale=(state===warState?5.0:4.0)/size;
+      const scale=2.3/size;
       obj.scale.setScalar(scale);obj.position.set(-center.x*scale, -center.y*scale+(state===warState?0.65:0), -center.z*scale);
       state.group.clear();state.group.add(obj);
     }
@@ -1637,6 +1641,29 @@ setInterval(() => {
 
   // بارگذاری اولیه‌ی کارت
   ensureCard();
+})();
+</script>
+
+
+<script>
+/* ROYAL_KEEP_BOTTOM_MENU_SCRIPT */
+(function(){
+ const picker=document.getElementById('weaponPicker');
+ if(!picker)return;
+ const keep=()=>{
+   if(!picker.classList.contains('active'))return;
+   document.querySelectorAll('body *').forEach(el=>{
+     if(picker.contains(el))return;
+     const r=el.getBoundingClientRect();
+     const st=getComputedStyle(el);
+     if((st.position==='fixed'||st.position==='absolute') &&
+        r.bottom>innerHeight-110 && r.width>100 && r.height>20){
+       el.style.setProperty('z-index','1000000','important');
+       el.style.setProperty('visibility','visible','important');
+     }
+   });
+ };
+ new MutationObserver(keep).observe(picker,{attributes:true,attributeFilter:['class']});
 })();
 </script>
 
