@@ -469,17 +469,25 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
 }
 
 
-/* ROYAL_FIX_CACTUS_SCREEN_LEAK_V1 */
-body.royal-not-in-game #gameCanvas,
-body.royal-not-in-game #gameStage,
-body.royal-not-in-game #gameArea,
-body.royal-not-in-game #cactus,
-body.royal-not-in-game .cactus,
-body.royal-not-in-game .obstacle,
-body.royal-not-in-game .game-obstacle,
-body.royal-not-in-game .dino-obstacle {
-  visibility: hidden !important;
-  pointer-events: none !important;
+
+
+
+/* ROYAL_FIX_CACTUS_AND_GUNS_V2 */
+body.royal-hide-cactus #cactus,
+body.royal-hide-cactus .cactus,
+body.royal-hide-cactus .obstacle,
+body.royal-hide-cactus .game-obstacle,
+body.royal-hide-cactus .dino-obstacle {
+  display:none !important;
+  visibility:hidden !important;
+}
+
+/* حفظ قابلیت انتخاب و چرخاندن تفنگ‌ها */
+#weaponPicker.active .weapon-card,
+#weaponPicker.active .weapon-card *,
+#weaponPicker.active .weapon-card canvas {
+  visibility:visible !important;
+  pointer-events:auto !important;
 }
 
 </style>
@@ -1915,42 +1923,26 @@ setInterval(() => {
 </script>
 
 
+
+
+
 <script>
-/* ROYAL_FIX_CACTUS_SCREEN_LEAK_V1 */
+/* ROYAL_FIX_CACTUS_AND_GUNS_V2 */
 (function(){
-  const otherScreens = [
-    'leaderboardScreen',
-    'walletScreen',
-    'chatScreen',
-    'gameOverScreen',
-    'weaponPicker',
-    'authScreen'
-  ];
+  function updateCactus(){
+    let playing = false;
 
-  function updateGameObjects(){
-    const body = document.body;
-    if(!body) return;
+    try {
+      playing = (typeof gameRunning !== 'undefined' && gameRunning === true);
+    } catch(e) {}
 
-    let away = false;
-
-    for(const id of otherScreens){
-      const el = document.getElementById(id);
-      if(!el) continue;
-
-      const st = getComputedStyle(el);
-      if(st.display !== 'none' && st.visibility !== 'hidden'){
-        away = true;
-        break;
-      }
-    }
-
-    body.classList.toggle('royal-not-in-game', away);
+    document.body.classList.toggle('royal-hide-cactus', !playing);
   }
 
   function start(){
-    updateGameObjects();
+    updateCactus();
 
-    const observer = new MutationObserver(updateGameObjects);
+    const observer = new MutationObserver(updateCactus);
     observer.observe(document.body, {
       attributes:true,
       childList:true,
@@ -1958,12 +1950,22 @@ setInterval(() => {
       attributeFilter:['style','class']
     });
 
-    setInterval(updateGameObjects, 300);
+    setInterval(updateCactus, 250);
+
+    const picker = document.getElementById('weaponPicker');
+    if(picker){
+      picker.addEventListener('click', function(e){
+        const card = e.target.closest('.weapon-card');
+        if(card){
+          e.stopPropagation();
+        }
+      }, true);
+    }
   }
 
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', start);
-  }else{
+  } else {
     start();
   }
 })();
