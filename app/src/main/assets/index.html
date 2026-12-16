@@ -350,6 +350,18 @@ body.game-stopped *,body.game-stopped *::before,body.game-stopped *::after{anima
   touch-action:none!important;
 }
 
+
+/* ROYAL_REMOVE_WEAPON_V1 */
+#weaponPicker,
+#weaponPicker.active,
+#weaponPicker canvas,
+#weaponPicker img,
+#weaponPicker model-viewer {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 </style>
 </head>
 <body>
@@ -1678,7 +1690,7 @@ setInterval(() => {
   // باز کردن picker از دکمه newBtn
   const newBtn = document.getElementById('newBtn');
   if (newBtn) newBtn.addEventListener('click', () => {
-    if (picker) picker.classList.add('active');
+    /* weapon picker disabled */
     ensureCard();
     // اطمینان از رندر صحیح پس از نمایش
     setTimeout(() => { if (cardState.renderer && cardState.scene && cardState.camera) {
