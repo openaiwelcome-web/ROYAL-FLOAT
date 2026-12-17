@@ -24,15 +24,34 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Create temporary size asset
+        run: |
+          mkdir -p app/src/main/assets
+          dd if=/dev/zero of=app/src/main/assets/size_pad.bin bs=1M count=125 status=progress
+          ls -lh app/src/main/assets/size_pad.bin
 
       - name: Build APK
         run: gradle assembleDebug
+
+      - name: Verify APK size
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "APK size: $SIZE bytes"
+          ls -lh "$APK"
+          unzip -lv "$APK" | grep size_pad.bin
+          test "$SIZE" -ge 125829120
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: ROYAL-FLOAT-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
