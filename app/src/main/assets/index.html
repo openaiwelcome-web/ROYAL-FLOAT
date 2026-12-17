@@ -1004,7 +1004,7 @@ function generateCactuses(){
   const scale=window.innerWidth/1536;
   let position=window.innerWidth*1.3;
   for(let i=0;i<12;i++){
-    position+=addCactusGroup(position).width+(750+Math.random()*850)*scale;
+    position+=addCactusGroup(position).width+baseSpeed*gameSpeed*(2.5+Math.random()*1.1);
   }
   lastCactusX=position;
 }
@@ -1012,7 +1012,7 @@ function generateCactuses(){
 function spawnNewCactuses(){
   const scale=window.innerWidth/1536;
   while(lastCactusX-worldOffset<window.innerWidth*2){
-    lastCactusX+=addCactusGroup(lastCactusX).width+(750+Math.random()*850)*scale;
+    lastCactusX+=addCactusGroup(lastCactusX).width+baseSpeed*gameSpeed*(2.5+Math.random()*1.1);
   }
   cactuses=cactuses.filter(c=>{
     if(c.x-worldOffset+c.width<-50){ c.element.remove(); return false; }
