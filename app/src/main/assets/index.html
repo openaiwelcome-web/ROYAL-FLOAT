@@ -2012,6 +2012,7 @@ setInterval(() => {
  warStage.insertBefore(copy,warStage.firstChild);
 
  function openWar(){
+   document.getElementById('profileModal').style.display='none';
    if(typeof gameRunning!=='undefined') gameRunning=false;
    warScreen.style.display='flex';
    home.style.display='none';
@@ -2023,6 +2024,7 @@ setInterval(() => {
  }
 
  function closeWar(){
+   document.getElementById('profileModal').style.display='none';
    warScreen.style.display='none';
    home.style.display='flex';
  }
