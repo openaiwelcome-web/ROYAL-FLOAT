@@ -614,7 +614,6 @@ body.royal-hide-cactus .dino-obstacle {
   <button class="panel-btn" id="walletBtn"><img src="https://mr-royalshop.com/new-wallet.webp" alt="wallet" onerror="this.src='https://mr-royalshop.com/gold_coin_transparent.png'"></button>
   <button class="panel-btn" id="leaderboardBtn"><img src="https://mr-royalshop.com/file_00000000727481f4a006f28f38d68a1a.png" alt="leaderboard"></button>
   <button class="panel-btn" id="middleBtn"><img src="https://mr-royalshop.com/file_0000000025348210b4e7ca6159e2d092.png" alt="middle"></button>
-  <button class="panel-btn" id="newBtn"><img src="https://mr-royalshop.com/file_000000004b94821089d2702e2cb8301c.png" alt="new"></button>
   <button class="panel-btn" id="homeNavBtn"><img src="https://mr-royalshop.com/file_00000000ca9481f4b8e6c1c3dfdb59f1.png" alt="home"></button>
 </div>
 
@@ -707,7 +706,6 @@ const leaderboardBtn=document.getElementById("leaderboardBtn");
 const leaderboardScreen=document.getElementById("leaderboardScreen");
 const lbList=document.getElementById("lbList");
 const homeNavBtn=document.getElementById("homeNavBtn");
-const newBtn=document.getElementById("newBtn");
 const carouselWrapper = document.getElementById("carouselWrapper");
 const carouselTrack = document.getElementById("carouselTrack");
 const speedBtn = document.getElementById("speedBtn");
@@ -1416,15 +1414,6 @@ walletBtn.addEventListener("click",()=>{
 });
 leaderboardBtn.addEventListener("click", showLeaderboard);
 homeNavBtn.addEventListener("click", goHome);
-newBtn.addEventListener("click",()=>{
-  chatScreen.style.display="none";
-  homeScreen.style.display="flex";
-  walletScreen.style.display="none";
-  leaderboardScreen.style.display="none";
-  gameOverScreen.style.display="none";
-  gameRunning = false;
-  endMultiplayerGame();
-});
 backHomeBtn.addEventListener("click",goHome);
 restartBtn.addEventListener("click", () => { if(!isMultiplayer) startGame(); });
 
