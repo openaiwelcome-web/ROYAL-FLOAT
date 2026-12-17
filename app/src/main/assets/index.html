@@ -567,9 +567,7 @@ body.royal-hide-cactus .dino-obstacle {
 </div>
 
 <div id="homeScreen">
-  <button class="top-nav-btn profile-btn" id="openProfileBtn" title="Profile">
-    <img src="https://mr-royalshop.com/file_000000001424821084f3b1829f52533e.png" alt="profile">
-  </button>
+
   <button class="top-nav-btn logout-btn" id="logoutBtn" title="Logout">
     <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
   </button>
@@ -594,6 +592,14 @@ body.royal-hide-cactus .dino-obstacle {
     <img src="https://mr-royalshop.com/gold_coin_transparent.png" alt="coin">
     <span class="coin-count" id="walletCoinCount">0</span>
   </div>
+  <div style="margin-top:22px;width:min(90%,340px);padding:18px;border:2px solid #111;background:#fff;text-align:center;color:#111">
+    <img src="https://mr-royalshop.com/file_000000001424821084f3b1829f52533e.png" alt="profile" style="width:64px;height:64px;object-fit:contain">
+    <div style="font-family:'Press Start 2P',monospace;font-size:10px;margin-top:14px">ACCOUNT INFO</div>
+    <div style="margin-top:16px;font-size:13px">NAME</div>
+    <div id="walletAccountName" style="font-weight:bold;margin-top:6px;overflow-wrap:anywhere">-</div>
+    <div style="margin-top:14px;font-size:13px">ACCOUNT CODE</div>
+    <div id="walletAccountCode" style="font-weight:bold;font-size:11px;margin-top:6px;overflow-wrap:anywhere">-</div>
+  </div>
 </div>
 
 <div id="leaderboardScreen">
@@ -611,7 +617,7 @@ body.royal-hide-cactus .dino-obstacle {
 </div>
 
 <div id="bottomPanel">
-  <button class="panel-btn" id="walletBtn"><img src="https://mr-royalshop.com/new-wallet.webp" alt="wallet" onerror="this.src='https://mr-royalshop.com/gold_coin_transparent.png'"></button>
+  <button class="panel-btn" id="walletBtn"><img src="https://mr-royalshop.com/file_000000001424821084f3b1829f52533e.png" alt="profile"></button>
   <button class="panel-btn" id="leaderboardBtn"><img src="https://mr-royalshop.com/file_00000000727481f4a006f28f38d68a1a.png" alt="leaderboard"></button>
   <button class="panel-btn" id="middleBtn"><img src="https://mr-royalshop.com/file_0000000025348210b4e7ca6159e2d092.png" alt="middle"></button>
   <button class="panel-btn" id="newBtn"><img src="https://mr-royalshop.com/file_000000004b94821089d2702e2cb8301c.png" alt="new"></button>
@@ -1412,7 +1418,12 @@ function escapeHtml(str) {
 walletBtn.addEventListener("click",()=>{
   profileModal.style.display="none";
   chatScreen.style.display="none";
-  walletCoinCount.textContent=coins; homeScreen.style.display="none"; leaderboardScreen.style.display="none"; walletScreen.style.display="flex";
+  walletCoinCount.textContent=coins;
+  document.getElementById("walletAccountName").textContent = currentPlayer ? (currentPlayer.display_name || "Player") : "Guest";
+  document.getElementById("walletAccountCode").textContent = currentPlayer ? (currentPlayer.code || "-") : "-";
+  homeScreen.style.display="none";
+  leaderboardScreen.style.display="none";
+  walletScreen.style.display="flex";
 });
 leaderboardBtn.addEventListener("click", showLeaderboard);
 homeNavBtn.addEventListener("click", goHome);
