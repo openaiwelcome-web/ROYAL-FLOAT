@@ -1361,6 +1361,7 @@ function startGame(){
 }
 
 function goHome(){
+  profileModal.style.display="none";
   gameRunning=false;
   gameOverScreen.style.display="none"; walletScreen.style.display="none"; leaderboardScreen.style.display="none"; chatScreen.style.display="none";
   document.body.classList.remove("game-stopped");
@@ -1371,6 +1372,7 @@ function goHome(){
 }
 
 async function showLeaderboard() {
+  profileModal.style.display="none";
   homeScreen.style.display="none";
   walletScreen.style.display="none";
   chatScreen.style.display="none";
@@ -1408,6 +1410,7 @@ function escapeHtml(str) {
 }
 
 walletBtn.addEventListener("click",()=>{
+  profileModal.style.display="none";
   chatScreen.style.display="none";
   walletCoinCount.textContent=coins; homeScreen.style.display="none"; leaderboardScreen.style.display="none"; walletScreen.style.display="flex";
 });
