@@ -2024,9 +2024,7 @@ setInterval(() => {
  }
 
  function closeWar(){
-   document.getElementById('profileModal').style.display='none';
-   warScreen.style.display='none';
-   home.style.display='flex';
+   window.location.reload();
  }
 
  warBack.addEventListener('click',closeWar);
