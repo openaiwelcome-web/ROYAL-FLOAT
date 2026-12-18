@@ -269,10 +269,14 @@ body.royal-hide-cactus .dino-obstacle {
 }
 @keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+#dinosaur2.walking #dinosaur2.walking #dinosaur2.jumping #d2LegR,
+#dinosaur2.jumping
+/* ==== DINOSAUR2 (white 3-piece) ==== */
+@keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+@keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 #dinosaur2.walking #d2LegR{animation:legRBlink .3s steps(1) infinite}
 #dinosaur2.walking #d2LegL{animation:legLBlink .3s steps(1) infinite}
-#dinosaur2.jumping #d2LegR,
-#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
+#dinosaur2.jumping #d2LegR,#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
 </style>
 </head>
 <body>
@@ -1086,6 +1090,7 @@ function jump(){
   var _d2j=document.getElementById("dinosaur2");
   if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
   if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
+  if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
     if(_d2){ _d2.classList.remove("walking"); _d2.classList.add("jumping"); }
   }
 }
@@ -1159,6 +1164,8 @@ async function endGame(){
 function startGame(){
   if(window.applySelectedDino) window.applySelectedDino();
   var _d2s=document.getElementById("dinosaur2");
+  if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
+  dinosaur.classList.remove("jumping");
   if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
   dinosaur.classList.remove("jumping");
   if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
@@ -1330,6 +1337,7 @@ function update(time){
       jumpHeight+=jumpVelocity*deltaTime; jumpVelocity-=gravity*deltaTime;
       if(jumpHeight<=0){ jumpHeight=0; jumpVelocity=0; dinosaur.classList.remove("jumping");
     var _d2l=document.getElementById("dinosaur2");
+    if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
     if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
     if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
       if(_d2){ _d2.classList.remove("jumping"); _d2.classList.add("walking"); } }
