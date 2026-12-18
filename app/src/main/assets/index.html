@@ -110,7 +110,7 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 @keyframes blinkLeg1{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes blinkLeg2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 .dinosaur.jumping .leg-1,.dinosaur.jumping .leg-2{opacity:0!important;animation:none!important}
-.dinosaur.jumping #d2LegR,.dinosaur.jumping #dinosaur2{display:none;width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:52%;transform:translateY(-50%);z-index:3;pointer-events:none}
+
 .cloud-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .cloud{position:absolute;width:420px;max-width:50vw;height:auto;opacity:.85;will-change:transform;animation:floatCloud linear forwards}
 @keyframes floatCloud{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 420px))}}
@@ -243,9 +243,11 @@ body.royal-hide-cactus .dino-obstacle {
 }
 
 
+
+
 /* ==== DINOSAUR2 (white 3-piece) ==== */
 
-/* ==== DINO WHITE (only) ==== */
+/* ==== DINOSAUR2 (white 3-piece) ==== */
 #dinosaur2{
   display:none;
   width:var(--dino-size);
@@ -267,11 +269,6 @@ body.royal-hide-cactus .dino-obstacle {
   pointer-events:none;
   display:block;
 }
-@keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
-@keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
-#dinosaur2.walking #dinosaur2.walking #dinosaur2.jumping #d2LegR,
-#dinosaur2.jumping
-/* ==== DINOSAUR2 (white 3-piece) ==== */
 @keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 #dinosaur2.walking #d2LegR{animation:legRBlink .3s steps(1) infinite}
