@@ -110,16 +110,11 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 @keyframes blinkLeg1{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes blinkLeg2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 .dinosaur.jumping .leg-1,.dinosaur.jumping .leg-2{opacity:0!important;animation:none!important}
-.dinosaur.jumping #d2LegR,.dinosaur.jumping #d2LegL{opacity:0!important;animation:none!important}
-#dinosaur2{display:none;width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:50%;transform:translateY(-50%);z-index:3;pointer-events:none}
+.dinosaur.jumping #d2LegR,.dinosaur.jumping #dinosaur2{display:none;width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:52%;transform:translateY(-50%);z-index:3;pointer-events:none}
 #dinosaur2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;display:block}
 @keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
-#dinosaur2.walking #d2LegR{animation:legRBlink .3s steps(1) infinite}
-#dinosaur2.walking #d2LegL{animation:legLBlink .3s steps(1) infinite}
-#dinosaur2.jumping #d2LegR,#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
-#d2LegL{animation:blinkLeg2 .3s steps(1) infinite}
-#dinoMarketModal .item{width:130px;height:130px;background:#1a1a1a;border:2px solid #555;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
+#dinosaur2.walking #dinosaur2.walking #dinosaur2.jumping #d2LegR,#dinosaur2.jumping #dinoMarketModal .item{width:130px;height:130px;background:#1a1a1a;border:2px solid #555;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
 .cloud-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .cloud{position:absolute;width:420px;max-width:50vw;height:auto;opacity:.85;will-change:transform;animation:floatCloud linear forwards}
 @keyframes floatCloud{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 420px))}}
@@ -251,6 +246,13 @@ body.royal-hide-cactus .dino-obstacle {
   100%{transform:translateX(0)}
 }
 
+
+/* ==== DINOSAUR2 (white 3-piece) ==== */
+@keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+@keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+#dinosaur2.walking #d2LegR{animation:legRBlink .3s steps(1) infinite}
+#dinosaur2.walking #d2LegL{animation:legLBlink .3s steps(1) infinite}
+#dinosaur2.jumping #d2LegR,#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
 </style>
 </head>
 <body>
@@ -1061,6 +1063,8 @@ function jump(){
   if(jumpHeight===0&&jumpVelocity===0){
     beep.pause(); beep.currentTime=0; beep.play().catch(e=>console.log(e));
     jumpVelocity=jumpPower; dinosaur.classList.add("jumping");
+  var _d2j=document.getElementById("dinosaur2");
+  if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
     var _d2=document.getElementById("dinosaur2");
     if(_d2){ _d2.classList.remove("walking"); _d2.classList.add("jumping"); }
   }
@@ -1134,6 +1138,9 @@ async function endGame(){
 
 function startGame(){
   if(window.applySelectedDino) window.applySelectedDino();
+  var _d2s=document.getElementById("dinosaur2");
+  if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
+  dinosaur.classList.remove("jumping");
   homeScreen.style.display="none"; walletScreen.style.display="none"; leaderboardScreen.style.display="none"; gameOverScreen.style.display="none"; chatScreen.style.display="none";
   document.body.classList.remove("game-stopped");
   jumpHeight=0; jumpVelocity=0; worldOffset=0; distance=0; gameSpeed=1; lives=3;
@@ -1302,6 +1309,8 @@ function update(time){
     if(jumpHeight>0||jumpVelocity>0){
       jumpHeight+=jumpVelocity*deltaTime; jumpVelocity-=gravity*deltaTime;
       if(jumpHeight<=0){ jumpHeight=0; jumpVelocity=0; dinosaur.classList.remove("jumping");
+    var _d2l=document.getElementById("dinosaur2");
+    if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
       var _d2=document.getElementById("dinosaur2");
       if(_d2){ _d2.classList.remove("jumping"); _d2.classList.add("walking"); } }
     }
