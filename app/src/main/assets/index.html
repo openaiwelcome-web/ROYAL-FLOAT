@@ -104,7 +104,7 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 .modal-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #444}
 .modal-btn.close{background:#fff;color:#000;border:2px solid #ccc;box-shadow:0 4px 0 #ccc}
 
-.dinosaur{width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:50%;transform:translateY(-50%);z-index:3;pointer-events:none}
+.dinosaur{width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:52%;transform:translateY(-50%);z-index:3;pointer-events:none}
 .leg-1,.leg-2{animation-duration:.3s;animation-iteration-count:infinite;animation-timing-function:steps(1)}
 .leg-1{animation-name:blinkLeg1}.leg-2{animation-name:blinkLeg2}
 @keyframes blinkLeg1{0%,49.9%{opacity:1}50%,100%{opacity:0}}
@@ -113,7 +113,7 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 .dinosaur.jumping #d2LegR,.dinosaur.jumping #d2LegL{opacity:0!important;animation:none!important}
 #dinosaur2{display:none}
 #dinosaur2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#d2LegR{animation:blinkLeg1 .3s steps(1) infinite}
+#dinosaur2.jumping img{clip-path:inset(0 0 28% 0)}
 #d2LegL{animation:blinkLeg2 .3s steps(1) infinite}
 #dinoMarketModal .item{width:130px;height:130px;background:#1a1a1a;border:2px solid #555;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
 .cloud-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -388,9 +388,7 @@ body.royal-hide-cactus .dino-obstacle {
 <div id="livesContainer"></div>
 
 <div id="dinosaur2" class="dinosaur">
-<img id="d2Body" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152129.png" alt="">
-<img id="d2LegR" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152102.png" alt="">
-<img id="d2LegL" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152046.png" alt="">
+  <img id="d2Img" src="https://mr-royalshop.com/Picsart_26-12-17_18-23-01-529.png" alt="" draggable="false">
 </div>
 
 <div id="dinoMarketModal" style="display:none;position:fixed;inset:0;background:#111;z-index:9999;flex-direction:column">
@@ -939,7 +937,7 @@ saveProfileBtn.addEventListener("click", async () => {
   profileModal.style.display = "none";
 });
 
-function getDinoSize(){return Math.min(window.innerWidth*.15,window.innerHeight*.15)}
+function getDinoSize(){return Math.min(window.innerWidth*.20,window.innerHeight*.20)}
 function getGroundY(){return window.innerHeight*.5+getDinoSize()*.390625}
 
 function updateLayout(){
