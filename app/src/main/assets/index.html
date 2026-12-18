@@ -111,10 +111,6 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 @keyframes blinkLeg2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 .dinosaur.jumping .leg-1,.dinosaur.jumping .leg-2{opacity:0!important;animation:none!important}
 .dinosaur.jumping #d2LegR,.dinosaur.jumping #dinosaur2{display:none;width:var(--dino-size);height:var(--dino-size);position:fixed;left:8%;top:52%;transform:translateY(-50%);z-index:3;pointer-events:none}
-#dinosaur2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;display:block}
-@keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
-@keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
-#dinosaur2.walking #dinosaur2.walking #dinosaur2.jumping #d2LegR,#dinosaur2.jumping #dinoMarketModal .item{width:130px;height:130px;background:#1a1a1a;border:2px solid #555;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
 .cloud-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .cloud{position:absolute;width:420px;max-width:50vw;height:auto;opacity:.85;will-change:transform;animation:floatCloud linear forwards}
 @keyframes floatCloud{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 420px))}}
@@ -248,11 +244,35 @@ body.royal-hide-cactus .dino-obstacle {
 
 
 /* ==== DINOSAUR2 (white 3-piece) ==== */
+
+/* ==== DINO WHITE (only) ==== */
+#dinosaur2{
+  display:none;
+  width:var(--dino-size);
+  height:var(--dino-size);
+  position:fixed;
+  left:8%;
+  top:52%;
+  transform:translateY(-50%);
+  z-index:3;
+  pointer-events:none;
+}
+#dinosaur2 img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center bottom;
+  pointer-events:none;
+  display:block;
+}
 @keyframes legRBlink{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes legLBlink{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 #dinosaur2.walking #d2LegR{animation:legRBlink .3s steps(1) infinite}
 #dinosaur2.walking #d2LegL{animation:legLBlink .3s steps(1) infinite}
-#dinosaur2.jumping #d2LegR,#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
+#dinosaur2.jumping #d2LegR,
+#dinosaur2.jumping #d2LegL{animation:none;opacity:1!important}
 </style>
 </head>
 <body>
@@ -1065,7 +1085,7 @@ function jump(){
     jumpVelocity=jumpPower; dinosaur.classList.add("jumping");
   var _d2j=document.getElementById("dinosaur2");
   if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
-    var _d2=document.getElementById("dinosaur2");
+  if(_d2j){ _d2j.classList.remove("walking"); _d2j.classList.add("jumping"); }
     if(_d2){ _d2.classList.remove("walking"); _d2.classList.add("jumping"); }
   }
 }
@@ -1141,12 +1161,13 @@ function startGame(){
   var _d2s=document.getElementById("dinosaur2");
   if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
   dinosaur.classList.remove("jumping");
+  if(_d2s){ _d2s.classList.remove("jumping"); _d2s.classList.add("walking"); }
+  dinosaur.classList.remove("jumping");
   homeScreen.style.display="none"; walletScreen.style.display="none"; leaderboardScreen.style.display="none"; gameOverScreen.style.display="none"; chatScreen.style.display="none";
   document.body.classList.remove("game-stopped");
   jumpHeight=0; jumpVelocity=0; worldOffset=0; distance=0; gameSpeed=1; lives=3;
   cloudSpawnTimer=0; nextCloudSpawn=3; cloudLayer.innerHTML="";
   dinosaur.classList.remove("jumping"); dinosaur.style.transform="translateY(-50%)";
-  var _d2r=document.getElementById("dinosaur2");
   if(_d2r){ _d2r.classList.remove("jumping"); _d2r.style.transform="translateY(-50%)"; _d2r.classList.add("walking"); }
   groundTrack.style.transform="translateX(0)"; distanceCounter.textContent="000000";
   if(isMultiplayer) { multiplayerAliveCounter.style.display = 'block'; } else { multiplayerAliveCounter.style.display = 'none'; }
@@ -1282,7 +1303,6 @@ document.getElementById("homeNavBtn").click();
   function applySelectedDino(){
     const sel = localStorage.getItem("selectedDino") || "dino1";
     const d1 = document.getElementById("dinosaur");
-    const d2 = document.getElementById("dinosaur2");
     if(!d1 || !d2) return;
     if(sel === "dino2"){
       d1.style.display = "none";
@@ -1311,10 +1331,9 @@ function update(time){
       if(jumpHeight<=0){ jumpHeight=0; jumpVelocity=0; dinosaur.classList.remove("jumping");
     var _d2l=document.getElementById("dinosaur2");
     if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
-      var _d2=document.getElementById("dinosaur2");
+    if(_d2l){ _d2l.classList.remove("jumping"); _d2l.classList.add("walking"); }
       if(_d2){ _d2.classList.remove("jumping"); _d2.classList.add("walking"); } }
     }
-    var _tf=`translateY(calc(-50% - ${jumpHeight}px))`; dinosaur.style.transform=_tf; var _d2m=document.getElementById("dinosaur2"); if(_d2m)_d2m.style.transform=_tf;
     spawnNewCactuses(); updateCactuses(); updateClouds(deltaTime); updateDistance(deltaTime);
     const hitCactus=checkCollision(); if(hitCactus)loseLife(hitCactus);
   }
