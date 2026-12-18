@@ -110,6 +110,12 @@ html,body{width:100%;height:100%;background:#fff;overflow:hidden;cursor:pointer;
 @keyframes blinkLeg1{0%,49.9%{opacity:1}50%,100%{opacity:0}}
 @keyframes blinkLeg2{0%,49.9%{opacity:0}50%,100%{opacity:1}}
 .dinosaur.jumping .leg-1,.dinosaur.jumping .leg-2{opacity:0!important;animation:none!important}
+.dinosaur.jumping #d2LegR,.dinosaur.jumping #d2LegL{opacity:0!important;animation:none!important}
+#dinosaur2{display:none}
+#dinosaur2 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#d2LegR{animation:blinkLeg1 .3s steps(1) infinite}
+#d2LegL{animation:blinkLeg2 .3s steps(1) infinite}
+#dinoMarketModal .item{width:130px;height:130px;background:#1a1a1a;border:2px solid #555;border-radius:10px;overflow:hidden;cursor:pointer;position:relative}
 .cloud-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .cloud{position:absolute;width:420px;max-width:50vw;height:auto;opacity:.85;will-change:transform;animation:floatCloud linear forwards}
 @keyframes floatCloud{from{transform:translateX(0)}to{transform:translateX(calc(-100vw - 420px))}}
@@ -370,7 +376,8 @@ body.royal-hide-cactus .dino-obstacle {
   <button class="panel-btn" id="walletBtn"><img src="https://mr-royalshop.com/new-wallet.webp" alt="wallet" onerror="this.src='https://mr-royalshop.com/gold_coin_transparent.png'"></button>
   <button class="panel-btn" id="leaderboardBtn"><img src="https://mr-royalshop.com/file_00000000727481f4a006f28f38d68a1a.png" alt="leaderboard"></button>
   <button class="panel-btn" id="middleBtn"><img src="https://mr-royalshop.com/file_0000000025348210b4e7ca6159e2d092.png" alt="middle"></button>
-  <button class="panel-btn" id="homeNavBtn"><img src="https://mr-royalshop.com/file_00000000ca9481f4b8e6c1c3dfdb59f1.png" alt="home"></button>
+  <button class="panel-btn" id="dinoShopBtn"><img src="https://mr-royalshop.com/file_000000004b94821089d2702e2cb8301c.png" alt="dino"></button>
+<button class="panel-btn" id="homeNavBtn"><img src="https://mr-royalshop.com/file_00000000ca9481f4b8e6c1c3dfdb59f1.png" alt="home"></button>
 </div>
 
 <div id="multiplayerAliveCounter">ALIVE: <span id="aliveCountText">-</span></div>
@@ -379,6 +386,23 @@ body.royal-hide-cactus .dino-obstacle {
 <div id="distanceCounter">000000</div>
 <div id="recordCounter">REC 000000</div>
 <div id="livesContainer"></div>
+
+<div id="dinosaur2" class="dinosaur">
+<img id="d2Body" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152129.png" alt="">
+<img id="d2LegR" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152102.png" alt="">
+<img id="d2LegL" src="https://images.weserv.nl/?url=mr-royalshop.com/Untitled12_20261218152046.png" alt="">
+</div>
+
+<div id="dinoMarketModal" style="display:none;position:fixed;inset:0;background:#111;z-index:9999;flex-direction:column">
+<div style="padding:12px;display:flex;justify-content:space-between;align-items:center;background:#222;color:#fff">
+<span style="font-family:'Press Start 2P',monospace;font-size:12px">CHOOSE DINO</span>
+<button id="closeDinoMarket" style="background:#e11;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-family:'Press Start 2P',monospace;font-size:10px;cursor:pointer">CLOSE</button>
+</div>
+<div id="market" style="flex:1;display:flex;gap:10px;padding:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap">
+<div class="item" data-dino="dino1" data-url="https://mr-royalshop.com/Picsart_26-12-17_18-23-01-529.png"></div>
+<div class="item" data-dino="dino2" data-url="https://mr-royalshop.com/7.png"></div>
+</div>
+</div>
 
 <svg class="dinosaur" id="dinosaur" viewBox="0 0 1536 1536" xmlns="http://www.w3.org/2000/svg">
 <defs><mask id="legMask">
@@ -1032,7 +1056,7 @@ function jump(){
   if(!gameRunning)return;
   if(jumpHeight===0&&jumpVelocity===0){
     beep.pause(); beep.currentTime=0; beep.play().catch(e=>console.log(e));
-    jumpVelocity=jumpPower; dinosaur.classList.add("jumping");
+    jumpVelocity=jumpPower; dinosaur.classList.add("jumping"); var _d2=document.getElementById("dinosaur2"); if(_d2)_d2.classList.add("jumping");
   }
 }
 
@@ -1103,11 +1127,12 @@ async function endGame(){
 }
 
 function startGame(){
+  if(window.applySelectedDino) window.applySelectedDino();
   homeScreen.style.display="none"; walletScreen.style.display="none"; leaderboardScreen.style.display="none"; gameOverScreen.style.display="none"; chatScreen.style.display="none";
   document.body.classList.remove("game-stopped");
   jumpHeight=0; jumpVelocity=0; worldOffset=0; distance=0; gameSpeed=1; lives=3;
   cloudSpawnTimer=0; nextCloudSpawn=3; cloudLayer.innerHTML="";
-  dinosaur.classList.remove("jumping"); dinosaur.style.transform="translateY(-50%)";
+  dinosaur.classList.remove("jumping"); dinosaur.style.transform="translateY(-50%)"; var _d2r=document.getElementById("dinosaur2"); if(_d2r){_d2r.classList.remove("jumping"); _d2r.style.transform="translateY(-50%)";}
   groundTrack.style.transform="translateX(0)"; distanceCounter.textContent="000000";
   if(isMultiplayer) { multiplayerAliveCounter.style.display = 'block'; } else { multiplayerAliveCounter.style.display = 'none'; }
   updateLayout(); updateLives(); generateCactuses(); updateCactuses();
@@ -1203,6 +1228,59 @@ panelButtons.forEach(function(btn){
 });
 document.getElementById("homeNavBtn").click();
 
+/* ===== DINO MARKET (2D preview) ===== */
+(function(){
+  const modal = document.getElementById("dinoMarketModal");
+  const openBtn = document.getElementById("dinoShopBtn");
+  const closeBtn = document.getElementById("closeDinoMarket");
+  if(!modal || !openBtn) return;
+
+  openBtn.addEventListener("click", ()=>{
+    // refresh active state
+    const sel = localStorage.getItem("selectedDino") || "dino1";
+    modal.querySelectorAll(".item").forEach(it=>{
+      it.classList.toggle("active", it.dataset.dino === sel);
+      it.style.borderColor = it.dataset.dino === sel ? "#7ed957" : "#555";
+    });
+    modal.style.display = "flex";
+  });
+  closeBtn.addEventListener("click", ()=> modal.style.display = "none");
+  modal.addEventListener("click", (e)=>{ if(e.target === modal) modal.style.display = "none"; });
+
+  modal.querySelectorAll(".item").forEach(item=>{
+    // 2D preview via img
+    const url = item.dataset.url;
+    const img = document.createElement("img");
+    img.src = "https://images.weserv.nl/?url=" + encodeURIComponent(url.replace(/^https?:\/\//,""));
+    img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;pointer-events:none";
+    img.onerror = ()=>{ item.style.background = "#333"; };
+    item.appendChild(img);
+
+    item.addEventListener("click", ()=>{
+      const sel = item.dataset.dino;
+      localStorage.setItem("selectedDino", sel);
+      applySelectedDino();
+      modal.style.display = "none";
+    });
+  });
+
+  function applySelectedDino(){
+    const sel = localStorage.getItem("selectedDino") || "dino1";
+    const d1 = document.getElementById("dinosaur");
+    const d2 = document.getElementById("dinosaur2");
+    if(!d1 || !d2) return;
+    if(sel === "dino2"){
+      d1.style.display = "none";
+      d2.style.display = "block";
+    } else {
+      d1.style.display = "block";
+      d2.style.display = "none";
+    }
+  }
+  window.applySelectedDino = applySelectedDino;
+  applySelectedDino();
+})();
+
 window.addEventListener("resize",function(){
   updateLayout(); generateCactuses(); updateCactuses();
 });
@@ -1215,9 +1293,9 @@ function update(time){
     groundTrack.style.transform=`translateX(-${worldOffset%window.innerWidth}px)`;
     if(jumpHeight>0||jumpVelocity>0){
       jumpHeight+=jumpVelocity*deltaTime; jumpVelocity-=gravity*deltaTime;
-      if(jumpHeight<=0){ jumpHeight=0; jumpVelocity=0; dinosaur.classList.remove("jumping"); }
+      if(jumpHeight<=0){ jumpHeight=0; jumpVelocity=0; dinosaur.classList.remove("jumping"); var _d2=document.getElementById("dinosaur2"); if(_d2)_d2.classList.remove("jumping"); }
     }
-    dinosaur.style.transform=`translateY(calc(-50% - ${jumpHeight}px))`;
+    var _tf=`translateY(calc(-50% - ${jumpHeight}px))`; dinosaur.style.transform=_tf; var _d2m=document.getElementById("dinosaur2"); if(_d2m)_d2m.style.transform=_tf;
     spawnNewCactuses(); updateCactuses(); updateClouds(deltaTime); updateDistance(deltaTime);
     const hitCactus=checkCollision(); if(hitCactus)loseLife(hitCactus);
   }
