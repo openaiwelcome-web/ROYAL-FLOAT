@@ -3234,26 +3234,8 @@ function hasExportObjects() {
   return false;
 }
 
-
-async function meshoraDownload(blob, name, mime = 'application/octet-stream') {
-  try {
-    if (window.MeshoraBridge && window.MeshoraBridge.saveFile) {
-      const reader = new FileReader();
-      const data = await new Promise((resolve, reject) => {
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-      window.MeshoraBridge.saveFile(name, mime, data);
-      showStatus('Preparing download...');
-      return;
-    }
-  } catch (err) {
-    console.error('Android save failed:', err);
-    showStatus('Save failed', true);
-    return;
-  }
-
+function downloadBinary(data, name, mime = 'application/octet-stream') {
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -3264,18 +3246,6 @@ async function meshoraDownload(blob, name, mime = 'application/octet-stream') {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-window.addEventListener('meshora-save-result', (event) => {
-  const result = event.detail || {};
-  showStatus(
-    result.success ? 'File saved successfully' : (result.message || 'Save failed'),
-    !result.success
-  );
-});
-
-function downloadBinary(data, name, mime = 'application/octet-stream') {
-  const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
-  meshoraDownload(blob, name, mime);
-}
 document.getElementById('ioExportSTL').addEventListener('click', () => {
   closeIoPop();
   if (!hasExportObjects()) return;
@@ -3423,10 +3393,16 @@ document.getElementById('ioExportUSDZ').addEventListener('click', async () => {
   }
 });
 
-
 function downloadFile(content, name) {
   const blob = new Blob([content], { type: 'application/octet-stream' });
-  meshoraDownload(blob, name, 'application/octet-stream');
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /* ============================================================
