@@ -1,217 +1,274 @@
 package com.royal.floatbubble;
 
+import android.app.Activity;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.Manifest;
+import android.webkit.WebChromeClient.FileChooserParams;
 
-import androidx.biometric.BiometricPrompt;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.OutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayInputStream;
+
 public class MainActivity extends FragmentActivity {
+
+    private static final int FILE_PICKER = 101;
+    private static final int SAVE_FILE = 102;
+
     private WebView webView;
-    private LinearLayout lockOverlay;
-    private static final int REQ_NOTIF = 100;
-    private static final String PREFS = "mrcp";
-    private static final String KEY_FINGERPRINT = "fp_enabled";
-    private static final String KEY_IN_CHAT = "in_chat";
-    private static final String KEY_IN_PROFILE = "in_profile";
+    private ValueCallback<Uri[]> fileCallback;
 
-    private SharedPreferences sp() { return getSharedPreferences(PREFS, MODE_PRIVATE); }
-    private boolean isFingerprintEnabled() { return sp().getBoolean(KEY_FINGERPRINT, false); }
+    private String pendingData;
+    private String pendingMime;
+    private String pendingName;
 
-    @Override protected void onCreate(Bundle b) {
-        super.onCreate(b);
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
-        } else {
-            startNotifService();
-        }
+        getWindow().setFlags(
+            WindowManager.LayoutParams.FLAG_FULLSCREEN,
+            WindowManager.LayoutParams.FLAG_FULLSCREEN
+        );
 
-        FrameLayout root = new FrameLayout(this);
+        getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            | View.SYSTEM_UI_FLAG_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+        );
 
         webView = new WebView(this);
-        WebSettings s = webView.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(true);
-        s.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
-            .build();
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+        WebViewAssetLoader loader =
+            new WebViewAssetLoader.Builder()
+                .addPathHandler(
+                    "/assets/",
+                    new WebViewAssetLoader.AssetsPathHandler(this)
+                )
+                .build();
 
         webView.setWebViewClient(new WebViewClient() {
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                Uri url = request.getUrl();
-                return assetLoader.shouldInterceptRequest(url);
-            }
-            @Override public void onPageFinished(WebView view, String url) {
-                injectWatcher();
+            @Override
+            public WebResourceResponse shouldInterceptRequest(
+                WebView view,
+                WebResourceRequest request
+            ) {
+                return loader.shouldInterceptRequest(request.getUrl());
             }
         });
 
-        webView.addJavascriptInterface(new Bridge(), "DinoBridge");
-        webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
-        root.addView(webView);
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(
+                WebView view,
+                ValueCallback<Uri[]> callback,
+                FileChooserParams params
+            ) {
+                if (fileCallback != null) {
+                    fileCallback.onReceiveValue(null);
+                }
 
-        lockOverlay = buildLockOverlay();
-        root.addView(lockOverlay);
-        setContentView(root);
+                fileCallback = callback;
 
-        if (isFingerprintEnabled()) {
-            lockOverlay.setVisibility(View.VISIBLE);
-            tryFingerprint();
-        } else {
-            lockOverlay.setVisibility(View.GONE);
-        }
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+
+                try {
+                    startActivityForResult(intent, FILE_PICKER);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    callback.onReceiveValue(null);
+                    return false;
+                }
+
+                return true;
+            }
+        });
+
+        webView.addJavascriptInterface(
+            new MeshoraBridge(),
+            "MeshoraBridge"
+        );
+
+        setContentView(webView);
+
+        webView.loadUrl(
+            "https://appassets.androidplatform.net/assets/index.html"
+        );
     }
 
-    private LinearLayout buildLockOverlay() {
-        LinearLayout overlay = new LinearLayout(this);
-        overlay.setOrientation(LinearLayout.VERTICAL);
-        overlay.setGravity(Gravity.CENTER);
-        overlay.setBackgroundColor(Color.parseColor("#0B1220"));
-        overlay.setClickable(true);
+    public class MeshoraBridge {
 
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(R.drawable.fingers);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setAdjustViewBounds(true);
-        icon.setColorFilter(null);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(160, 160);
-        icon.setLayoutParams(iconLp);
-        overlay.addView(icon);
-
-        TextView title = new TextView(this);
-        title.setText("DINO LOCKED");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
-        title.setTypeface(null, Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 40, 0, 10);
-        overlay.addView(title);
-
-        TextView sub = new TextView(this);
-        sub.setText("Authenticate with your fingerprint\nto continue");
-        sub.setTextColor(Color.parseColor("#94A3B8"));
-        sub.setTextSize(14);
-        sub.setGravity(Gravity.CENTER);
-        sub.setLineSpacing(6, 1);
-        sub.setPadding(0, 0, 0, 40);
-        overlay.addView(sub);
-
-        Button unlock = new Button(this);
-        unlock.setText("UNLOCK");
-        unlock.setTextColor(Color.WHITE);
-        unlock.setBackgroundColor(Color.parseColor("#2563EB"));
-        unlock.setTextSize(16);
-        unlock.setAllCaps(true);
-        unlock.setPadding(60, 30, 60, 30);
-        unlock.setOnClickListener(v -> tryFingerprint());
-        overlay.addView(unlock);
-
-        return overlay;
-    }
-
-    private void startNotifService() {
-        Intent svc = new Intent(this, NotificationService.class);
-        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
-    }
-
-    private void injectWatcher() {
-        String js =
-            "(function(){" +
-            "  var sid = localStorage.getItem('royal_chat_session');" +
-            "  if (sid) DinoBridge.setSession(sid);" +
-            "  var chat = document.getElementById('chatScreen');" +
-            "  if (chat) {" +
-            "    function rc(){ var v = window.getComputedStyle(chat).display !== 'none'; DinoBridge.setInChat(v); }" +
-            "    rc(); new MutationObserver(rc).observe(chat, {attributes:true, attributeFilter:['style','class']});" +
-            "  }" +
-            "  var prof = document.getElementById('profileModal');" +
-            "  if (prof) {" +
-            "    function rp(){ var v = window.getComputedStyle(prof).display !== 'none'; DinoBridge.setInProfile(v); }" +
-            "    rp(); new MutationObserver(rp).observe(prof, {attributes:true, attributeFilter:['style','class']});" +
-            "  }" +
-            "})();";
-        webView.evaluateJavascript(js, null);
-    }
-
-    public class Bridge {
-        @JavascriptInterface public void setSession(String sid) {
-            sp().edit().putString("chat_session", sid).apply();
-        }
-        @JavascriptInterface public void setInChat(boolean v) {
-            sp().edit().putBoolean(KEY_IN_CHAT, v).apply();
-        }
-        @JavascriptInterface public void setInProfile(boolean v) {
-            sp().edit().putBoolean(KEY_IN_PROFILE, v).apply();
+        @JavascriptInterface
+        public void saveFile(
+            String name,
+            String mime,
+            String data
+        ) {
             runOnUiThread(() -> {
-                if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                if (pendingData != null) {
+                    notifySave(false, "Another save is in progress");
+                    return;
+                }
+
+                pendingName = name.replaceAll("[/\\\\]", "_");
+                pendingMime = mime;
+                pendingData = data;
+
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(
+                    mime == null || mime.isEmpty()
+                    ? "application/octet-stream"
+                    : mime
+                );
+                intent.putExtra(
+                    Intent.EXTRA_TITLE,
+                    pendingName
+                );
+
+                try {
+                    startActivityForResult(intent, SAVE_FILE);
+                } catch (Exception e) {
+                    clearPending();
+                    notifySave(false, "Cannot open save dialog");
+                }
             });
         }
-        @JavascriptInterface public void setFingerprintEnabled(boolean enabled) {
-            sp().edit().putBoolean(KEY_FINGERPRINT, enabled).apply();
-        }
-        @JavascriptInterface public boolean isFingerprintEnabled() {
-            return MainActivity.this.isFingerprintEnabled();
+    }
+
+    private void clearPending() {
+        pendingData = null;
+        pendingMime = null;
+        pendingName = null;
+    }
+
+    private void notifySave(boolean success, String message) {
+        String safe = message
+            .replace("\\", "\\\\")
+            .replace("'", "\\'");
+
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('meshora-save-result'," +
+                "{detail:{success:" + success +
+                ",message:'" + safe + "'}}));",
+                null
+            );
         }
     }
 
-    private void tryFingerprint() {
-        BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
-            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                runOnUiThread(() -> lockOverlay.setVisibility(View.GONE));
+    @Override
+    protected void onActivityResult(
+        int requestCode,
+        int resultCode,
+        Intent data
+    ) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == FILE_PICKER) {
+            if (fileCallback != null) {
+                Uri[] result = null;
+
+                if (resultCode == Activity.RESULT_OK && data != null) {
+                    Uri uri = data.getData();
+                    if (uri != null) {
+                        result = new Uri[]{uri};
+                    }
+                }
+
+                fileCallback.onReceiveValue(result);
+                fileCallback = null;
             }
-            @Override public void onAuthenticationError(int errorCode, CharSequence errString) {}
-        };
-        BiometricPrompt prompt = new BiometricPrompt(this,
-            ContextCompat.getMainExecutor(this), callback);
-        BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Fingerprint Authentication")
-            .setSubtitle("Touch the sensor to unlock Dino")
-            .setNegativeButtonText("Cancel")
-            .build();
-        prompt.authenticate(info);
+            return;
+        }
+
+        if (requestCode == SAVE_FILE) {
+            if (resultCode != Activity.RESULT_OK ||
+                data == null ||
+                data.getData() == null) {
+                clearPending();
+                notifySave(false, "Save cancelled");
+                return;
+            }
+
+            try {
+                String encoded = pendingData;
+                Uri destination = data.getData();
+
+                int comma = encoded.indexOf(',');
+                if (comma >= 0) {
+                    encoded = encoded.substring(comma + 1);
+                }
+
+                byte[] bytes = Base64.decode(
+                    encoded,
+                    Base64.DEFAULT
+                );
+
+                try (OutputStream output =
+                    getContentResolver().openOutputStream(destination)) {
+
+                    if (output == null) {
+                        throw new Exception("Cannot open destination");
+                    }
+
+                    output.write(bytes);
+                    output.flush();
+                }
+
+                clearPending();
+                notifySave(true, "File saved successfully");
+
+            } catch (Exception e) {
+                clearPending();
+                notifySave(false, "File save failed");
+            }
+        }
     }
 
-    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQ_NOTIF) startNotifService();
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
     }
 
-    @Override public void onBackPressed() {
-        if (lockOverlay.getVisibility() == View.VISIBLE) return;
-        if (webView != null && webView.canGoBack()) webView.goBack();
-        else super.onBackPressed();
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
